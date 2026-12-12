@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>微光 Glint · 息屏光效在线预览</title>
+<style>
+  :root {
+    --bg: #07090c;
+    --panel: #0e1218;
+    --line: #1e2632;
+    --ink: #e8eef7;
+    --muted: #8b9aab;
+    --accent: #7ee0d2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(1200px 700px at 50% -20%, #0f1a24 0%, #07090c 60%, #05070a 100%);
+    color: var(--ink);
+    font: 14px/1.6 -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 34px 28px 18px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: .3px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .badge {
+    border: 1px solid #24404a; color: var(--accent); border-radius: 999px;
+    padding: 2px 10px; font-size: 12px; background: rgba(126,224,210,.06);
+  }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px;
+  }
+  .group { display: flex; align-items: center; gap: 8px; }
+  .group > span { color: var(--muted); font-size: 12px; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+  .seg button {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    padding: 6px 11px; border-radius: 8px; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  .seg button.on { background: #17333b; color: #d8fbf4; }
+  .seg button:hover { color: var(--ink); }
+  .replay {
+    appearance: none; border: 1px solid #24404a; background: rgba(126,224,210,.08);
+    color: var(--accent); padding: 7px 14px; border-radius: 10px; cursor: pointer;
+    font-size: 12px; font-family: inherit;
+  }
+  .replay:hover { background: rgba(126,224,210,.16); }
+
+  .grid {
+    max-width: 1180px; margin: 6px auto 40px; padding: 0 28px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 22px 18px;
+  }
+  .card { text-align: center; cursor: pointer; }
+  .card canvas {
+    width: 100%; max-width: 178px; aspect-ratio: 360 / 780; border-radius: 22px;
+    background: #000; border: 1px solid rgba(150,165,185,.18); display: block; margin: 0 auto;
+    transition: border-color .18s ease, transform .18s ease;
+  }
+  .card:hover canvas { border-color: rgba(126,224,210,.5); transform: translateY(-2px); }
+  .card .name { margin-top: 9px; font-size: 13px; color: #cfe0ee; }
+  .card .cat { font-size: 11px; color: #61728a; margin-top: 1px; }
+
+  dialog {
+    border: 1px solid var(--line); background: #0a0e13; color: var(--ink);
+    border-radius: 18px; padding: 0; max-width: 460px;
+  }
+  dialog::backdrop { background: rgba(2,4,6,.78); backdrop-filter: blur(6px); }
+  .modal { padding: 16px 16px 12px; }
+  .modal canvas { width: 100%; max-width: 380px; display: block; margin: 0 auto; border-radius: 26px; background: #000; }
+  .modal .row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .modal h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .bar { height: 3px; background: #16202b; border-radius: 3px; overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; }
+
+  footer { max-width: 1180px; margin: 0 auto 50px; padding: 0 28px; color: #5f6f85; font-size: 12px; }
+  footer a { color: #79b9c9; text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>微光 Glint</h1>
+    <span class="badge">16 款息屏光效 · 在线预览</span>
+    <span class="sub">与手机端 <code>PulseRenderer</code> 同源的 Canvas 复刻，8 秒单峰呼吸循环</span>
+  </div>
+  <div class="controls">
+    <div class="group"><span>色彩</span>
+      <div class="seg" data-key="color">
+        <button data-v="white">纯白</button>
+        <button data-v="tinted" class="on">微彩渗色</button>
+        <button data-v="vivid">全彩跟随</button>
+      </div>
+    </div>
+    <div class="group"><span>图标</span>
+      <div class="seg" data-key="iconStyle">
+        <button data-v="crystal" class="on">轻浮晶体晕</button>
+        <button data-v="chroma_breathe">素白→显色</button>
+        <button data-v="monochrome">纯白剪影</button>
+        <button data-v="fade">原版淡入</button>
+      </div>
+    </div>
+    <div class="group"><span>落位</span>
+      <div class="seg" data-key="iconPos">
+        <button data-v="golden" class="on">中上 39%</button>
+        <button data-v="center">正中 50%</button>
+        <button data-v="cutout">顶孔下方</button>
+      </div>
+    </div>
+    <div class="group"><span>通知</span>
+      <div class="seg" data-key="multi">
+        <button data-v="0">单条</button>
+        <button data-v="1" class="on">多条聚合</button>
+      </div>
+    </div>
+    <button class="replay" id="replay">↻ 重播 8 秒动效</button>
+  </div>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<dialog id="modal">
+  <div class="modal">
+    <canvas id="big" width="600" height="1300"></canvas>
+    <div class="row">
+      <h2 id="bigName">—</h2>
+      <button class="replay" id="close">关闭</button>
+    </div>
+    <div class="bar"><i id="bigBar"></i></div>
+  </div>
+</dialog>
+
+<footer>
+  演示中的光效、图标、多通知聚合、色彩跟随均为 <code>PulseRenderer</code> 的浏览器复刻，仅用于预览观感；
+  真机表现受屏幕亮度、Doze 提亮与 App 图标主色影响。项目主页：
+  <a href="https://github.com/CatCarrot26/Glint" target="_blank" rel="noopener">github.com/CatCarrot26/Glint</a>
+</footer>
+
+<script src="glint-renderer.js"></script>
+<script>
+(function () {
+  const DURATION = 8000;   // 与息屏端一致：单次 8 秒
+  const HOLD = 1400;       // 结束后停顿再重播
+
+  const ICONS = [
+    { a: '#41C58E', b: '#0F9D63', glyph: 'chat' },
+    { a: '#4C8DF6', b: '#1F5FD0', glyph: 'mail' },
+    { a: '#F4A62A', b: '#D9761A', glyph: 'music' },
+    { a: '#E8E8EC', b: '#9AA0AA', glyph: 'camera' }
+  ];
+
+  const opts = { color: 'tinted', iconStyle: 'crystal', iconPos: 'golden', multi: true, accent: '#42C3A0' };
+
+  const grid = document.getElementById('grid');
+  const cards = [];
+  const all = [];
+  Glint.CATS.forEach(c => c.items.forEach(it => all.push({ id: it.id, name: it.name, cat: c.name })));
+
+  function makeDevice(container, canvas, sizeHint) {
+    const m = Glint.metrics(canvas.width, canvas.height);
+    const cornerR = canvas.width * (190 / 1220);
+    return {
+      canvas, m, cornerR,
+      draw(p) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(0.75, 0.75, canvas.width - 1.5, canvas.height - 1.5, cornerR);
+        ctx.clip();
+        Glint.render(ctx, m, {
+          style: container, colorMode: opts.color, accent: opts.accent,
+          iconPos: opts.iconPos, p: p
+        });
+        ctx.beginPath();
+        ctx.arc(m.camX, m.camY, m.camR, 0, Math.PI * 2);
+        ctx.fillStyle = '#000';
+        ctx.fill();
+        Glint.drawIconCluster(ctx, m, ICONS, opts.multi, opts.iconStyle, container, opts.iconPos, p);
+        ctx.restore();
+      }
+    };
+  }
+
+  all.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const cv = document.createElement('canvas');
+    cv.width = 216; cv.height = 468;
+    card.appendChild(cv);
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = item.name;
+    const cat = document.createElement('div');
+    cat.className = 'cat';
+    cat.textContent = item.cat;
+    card.appendChild(name);
+    card.appendChild(cat);
+    card.addEventListener('click', () => openBig(item));
+    grid.appendChild(card);
+
+    const dev = makeDevice(item.id, cv);
+    cards.push({ item, dev, offset: i * 420 });
+    dev.draw(0);
+  });
+
+  // ---------------------------------------------------------------- loop
+  const started = performance.now();
+  function frame(now) {
+    const elapsed = now - started;
+    for (const c of cards) {
+      const t = ((elapsed + c.offset) % (DURATION + HOLD));
+      c.dev.draw(t < DURATION ? t / DURATION : 0);
+    }
+    if (big) updateBig(elapsed);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- modal
+  const dlg = document.getElementById('modal');
+  const big = document.getElementById('big');
+  const bigName = document.getElementById('bigName');
+  const bigBar = document.getElementById('bigBar');
+  let bigState = null;
+
+  function openBig(item) {
+    const m = Glint.metrics(big.width, big.height);
+    const cornerR = big.width * (190 / 1220);
+    bigState = {
+      item, m, cornerR,
+      device: makeDevice(item.id, big)
+    };
+    bigName.textContent = item.name + ' · ' + item.cat;
+    dlg.showModal();
+    requestAnimationFrame(() => { big.style.borderRadius = '26px'; });
+  }
+
+  function updateBig(elapsed) {
+    if (!bigState) return;
+    const p = (elapsed % (DURATION + HOLD)) / DURATION;
+    const clamped = Math.min(1, p);
+    bigState.device.draw(clamped);
+    bigBar.style.width = Math.round(clamped * 100) + '%';
+  }
+
+  document.getElementById('close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => { bigState = null; });
+
+  // ---------------------------------------------------------------- controls
+  document.querySelectorAll('.seg').forEach(seg => {
+    const key = seg.dataset.key;
+    seg.addEventListener('click', ev => {
+      const btn = ev.target.closest('button');
+      if (!btn) return;
+      seg.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      opts[key] = key === 'multi' ? btn.dataset.v === '1' : btn.dataset.v;
+    });
+  });
+
+  document.getElementById('replay').addEventListener('click', () => {
+    location.reload();
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

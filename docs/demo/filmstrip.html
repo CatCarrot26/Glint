@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Glint filmstrip</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="sheet"></canvas>
+<script src="glint-renderer.js"></script>
+<script>
+(function () {
+ try {
+  const q = new URLSearchParams(location.search);
+  const styles = (q.get('styles') || 'star_moon_duo').split(',').filter(Boolean);
+  const frames = parseInt(q.get('frames') || '40', 10);
+  const cols = parseInt(q.get('cols') || '8', 10);
+  const tw = parseInt(q.get('tw') || '360', 10);   // tile width  (dp)
+  const th = parseInt(q.get('th') || '780', 10);   // tile height (dp)
+  const colorMode = q.get('color') || 'tinted';
+  const iconPos = q.get('pos') || 'golden';
+  const iconStyle = q.get('iconStyle') || 'crystal';
+  const multi = q.get('multi') !== '0';
+  const accent = q.get('accent') || '#42C3A0';
+  const from = parseFloat(q.get('from') || '0');
+  const to = parseFloat(q.get('to') || '1');
+
+  // Notification set used across the demos.
+  const ICONS = [
+    { a: '#41C58E', b: '#0F9D63', glyph: 'chat' },   // 微信
+    { a: '#4C8DF6', b: '#1F5FD0', glyph: 'mail' },   // 邮件
+    { a: '#F4A62A', b: '#D9761A', glyph: 'music' },  // 音乐
+    { a: '#E8E8EC', b: '#9AA0AA', glyph: 'camera' }
+  ];
+
+  const total = frames * styles.length;
+  const rows = Math.max(1, Math.ceil(total / cols));
+  const sheet = document.getElementById('sheet');
+  const dpr = 1;
+  sheet.width = cols * tw;
+  sheet.height = rows * th;
+  const ctx = sheet.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+
+  const m = Glint.metrics(tw, th);
+  const cornerR = tw * (190 / 1220);
+
+  function drawDevice(x, y, style, p) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Screen body with rounded corners, hairline bezel.
+    ctx.beginPath();
+    ctx.roundRect(0.75, 0.75, tw - 1.5, th - 1.5, cornerR);
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(0.75, 0.75, tw - 1.5, th - 1.5, cornerR);
+    ctx.clip();
+
+    Glint.render(ctx, m, {
+      style: style, colorMode: colorMode, accent: accent,
+      iconPos: iconPos, p: p
+    });
+
+    // Physical punch-hole stays pitch black.
+    ctx.beginPath();
+    ctx.arc(m.camX, m.camY, m.camR, 0, Math.PI * 2);
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+
+    Glint.drawIconCluster(ctx, m, ICONS, multi, iconStyle, style, iconPos, p);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.roundRect(0.75, 0.75, tw - 1.5, th - 1.5, cornerR);
+    ctx.strokeStyle = 'rgba(150,160,175,0.30)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // One tile per frame, in reading order: row = frame block, col = frame within block.
+  let idx = 0;
+  for (const style of styles) {
+    for (let f = 0; f < frames; f++) {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const t = frames > 1 ? f / (frames - 1) : 1;
+      const p = from + (to - from) * t;
+      drawDevice(col * tw, row * th, style, p);
+      idx++;
+    }
+  }
+
+  document.title = 'ready';
+  window.__ready = true;
+ } catch (err) {
+  window.__error = String(err) + '\n' + (err && err.stack ? err.stack : '');
+  console.error(err);
+ }
+})();
+</script>
+</body>
+</html>
