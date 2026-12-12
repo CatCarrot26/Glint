@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="@string/app_name"
+        android:description="@string/module_description"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:icon="@drawable/icon" android:allowBackup="false">
+        <provider android:name="io.github.libxposed.service.XposedProvider"
+            android:authorities="local.glint.XposedService" android:exported="true" />
+        <activity android:name=".SettingsActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
