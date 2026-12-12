@@ -69,7 +69,7 @@
 
 ## 安装与使用
 
-1. 前往 [Releases](https://github.com/huyj26/Glint/releases) 下载最新版 `微光-x.x.x.apk` 并安装。
+1. 前往 [Releases](https://github.com/CatCarrot26/Glint/releases) 下载最新版 `微光-x.x.x.apk` 并安装。
 2. 在 **LSPosed**（需支持 Xposed API 102+）中启用「微光」，勾选作用域：
    - **系统界面** (`com.android.systemui`)
    - **息屏与锁屏编辑** (`com.miui.aod`)
