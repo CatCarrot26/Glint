@@ -104,6 +104,7 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 | ![挖孔星环](docs/glint-cutout-demos.gif) | ![月晕月华](docs/glint-lunar-demos.gif) |
 
 > 动图由 `docs/demo/` 里的同源 Canvas 复刻离线渲染（headless Chrome 截帧 + 合成），不依赖真机录屏，所以配色与布局可控、体积也小。
+> 重新生成：`python3 docs/demo/tools/make_demos.py`（需 macOS + 已安装 Chrome + Python `Pillow`）。
 
 ---
 

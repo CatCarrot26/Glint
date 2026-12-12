@@ -267,7 +267,14 @@
     location.reload();
   });
 
-  requestAnimationFrame(frame);
+  // ?freeze=0.32 用于给文档截图：冻结在指定进度
+  const freeze = parseFloat(new URLSearchParams(location.search).get('freeze'));
+  if (!isNaN(freeze)) {
+    cards.forEach(c => c.dev.draw(freeze));
+    window.__ready = true;
+  } else {
+    requestAnimationFrame(frame);
+  }
 })();
 </script>
 </body>
