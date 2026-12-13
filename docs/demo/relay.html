@@ -5,7 +5,7 @@
 </style>
 <header><strong>Glint　通知接力</strong><small>交互原型 · 本地模拟数据 · 点击手机切换纯净模式</small></header>
 <style>#gallery{display:none}.compare #gallery{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;text-align:center;margin:20px 0}.compare #step,.compare article,.compare #cases,.compare #hint,.compare #track,.compare #log,.compare .strip,.compare main section:nth-child(2){display:none}.compare main{display:block}.compare canvas{width:100%;box-shadow:0 0 0 2px #2c333d;margin:4px auto 12px}.compare #gallery button{background:transparent;border:0;padding:0}@media(max-width:740px){.compare #gallery{grid-template-columns:repeat(3,1fr)}}#gallery:not(.withRef) button:last-child{display:none}#gallery.withRef button:last-child{color:#236dd5}@media(min-width:741px){.compare #gallery.withRef{grid-template-columns:repeat(7,1fr)}}@media(max-width:740px){#gallery.withRef button:last-child{grid-column:2}}</style>
-<button id="compare">极光 · 六款同屏提案</button> <small>点击任一款单独查看。网页提案，尚未加入 APK。</small><button id="reference" hidden>对照原版 05</button><div id="gallery"></div>
+<button id="compare">极光 · 六款同屏提案</button> <small>点击任一款单独查看。网页提案，尚未加入 APK。</small><button id="reference" hidden>对照原版极光</button><div id="gallery"></div>
 <main><article><canvas id="screen" width="720" height="1568"></canvas><div id="phase"></div><p id="pending"></p></article><div>
 <section><h3>场景回放</h3><nav id="cases"></nav><p id="hint"></p>
 <div id="track"></div><input id="seek" type="range" step=".01" min="0" aria-label="时间轴"><nav><button id="toggle">暂停</button><button id="reset">重播</button><button id="step">下一事件</button><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select><span id="clock"></span></nav>
@@ -1046,7 +1046,7 @@
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 const $=s=>document.querySelector(s),G=Glint,W=360,H=W*2656/1220,m=G.metrics(W,H),tau=Math.PI*2,{sin,cos,PI}=Math
-const names=['02 极昼地平线','05 彗星绕行','06 日食钻戒','07 月牙掠影','07 极光掠岸','08 天幕垂光','09 双侧极昼','10 静湖倒映','11 流光绸带','12 双峰合光','05 极光晨幕 · 原版']
+const names=['02 极昼地平线','05 彗星绕行','06 日食钻戒','07 月牙掠影','01 极光掠岸','02 晨光初照','03 垂直光帘','04 静湖倒映','05 双侧归光','06 远岸微光','原版 · 极光晨幕']
 const notes=['晨光沿弧线从左向右流过，地平线缓缓抬升。','彗星沿倾斜椭圆划过一次，远处变细，近处提亮。','细光环逐渐展开，一点钻光从左上滑至右侧。','两条相切的圆弧勾出月牙，弧面转向时自然变薄。',]
 const defaults=[1,0,6,2,0,0,1],base=['#12c875','#428bff','#ff4167','#ffa11b','#8e77fa','#1ab4c7'],glyphs=['wechat','chat','music','mail','camera','star']
 let state=defaults.slice(),colors=base.slice(),id=0,t=0,last=performance.now(),playing=true,looping=true,all=false
@@ -1108,21 +1108,13 @@ function paint(cv,i,p){
    }
    edge(ridge);glow(X,ridge(X),85,13,.94,mid,.0031*X)
   }else if(i===5){
-   // Curtains suspended from the top, with an undulating lower rim.
-   let base=x=>-y-pad+100+24*sin(x*.016-2.7*d)+16*cos(x*.029+1.5*d)
-   if(pos<.29)base=x=>106+19*sin(.017*x-2.6*d)
-   veil(base,x=>140+66*cos(x*.017+3*d),.28,.46)
-   veil(base,x=>-12-6*cos(x*.04),0,.24,mid)
-   edge(base,.52,1)
+   let ridge=x=>123-22*d+.00112*x*x,w=30+135*q
+   veil(ridge,x=>12+85*bell(x/w),0,.49)
+   edge(ridge,.64);glow(0,ridge(0),w*.69,15,.85,mid)
   }else if(i===6){
-   // Grazing light on the side of a planet.
-   for(let s of [-1,1]){
-    c.save();c.scale(s,1);c.rotate(PI/2)
-    let rim=x=>-153+26*B-.00145*x*x
-    veil(rim,x=>-8-83*bell((x-s*132*d)/98),.14,.55)
-    edge(rim,.58);glow(s*132*d,rim(s*132*d),70,12,.77,mid,-s*.38*d)
-    c.restore()
-   }
+   let hem=pos<.29?x=>120+.001*x*x:x=>-y-pad+107+14*d-.00135*x*x
+   veil(hem,x=>28+119*bell((x+X)/94),0,.55)
+   edge(hem,.68);glow(-X,hem(-X),86,13,.78,mid,Math.atan((pos<.29?-.002:.0027)*X))
   }else if(i===7){
    let ridge=x=>119-26*d+.00068*x*x
    veil(ridge,x=>21+96*bell(x/(58+90*q)),0,.54)
@@ -1133,18 +1125,16 @@ function paint(cv,i,p){
     glow(13*f*sin(j*4+4*d),ridge(0)+z,10+80*(1-f)+19*cos(j*3+d*3),2.8,.64*(1-f),mid)
    }
   }else if(i===8){
-   let hem=x=>119+.0009*x*x+28*sin(x*.015-2.3*d)
-   veil(hem,x=>12+110*bell((x+X)/90),.38,.53)
-   veil(hem,x=>-9-61*bell((x-X)/95),-.22,.44,mid)
-   edge(hem,.57,1.25)
-   glow(X,hem(X),81,12,.69,mid,Math.atan(.0018*X+.42*cos(X*.015-2.3*d)))
+   let ridge=x=>128-20*d+.00146*x*x,spot=157*(1-q)
+   veil(ridge,x=>21+84*(bell((x-spot)/60)+bell((x+spot)/60))*.68,0,.52)
+   edge(ridge,.73)
+   for(let u of [-spot,spot])glow(u,ridge(u),67,14,.72,mid,Math.atan(.00292*u))
   }else if(i===9){
-   let rim=x=>153-38*q+.0022*x*x
-   veil(rim,x=>20+118*bell((Math.abs(x)-(142-128*q))/61),0,.58)
-   edge(rim,.69)
-   for(let s of [-1,1]){
-    let x=s*(146-140*q)
-    glow(x,rim(x),67,17,.68,mid,Math.atan(x*.0044))
+   let ridge=x=>112-15*d+.00091*x*x,u=-X*.85,z=ridge(u)
+   edge(ridge,.65);glow(u,z,89,16,.91,mid,Math.atan(.00182*u))
+   for(let j=1;j<17;j++){
+    let f=j/17
+    glow(u+8*f*sin(j*4+3*d),z+9+j*6,10+48*(1-f)*(1+.21*cos(j*3+d*3)),3,.73*(1-f),mid)
    }
   }else{
    for(let j=0;j<65;j++){let x=j*5-160,z=arc(x),k=.5+.5*cos(.026*x-4*d),r=25+69*k
@@ -1253,7 +1243,7 @@ function rebuild(){
 let original=false
 $('#reference').onclick=()=>{
  original=!original
- $('#reference').textContent=original?'隐藏原版 05':'对照原版 05'
+ $('#reference').textContent=original?'隐藏原版极光':'对照原版极光'
  $('#gallery').classList.toggle('withRef',original)
  render()
 }
