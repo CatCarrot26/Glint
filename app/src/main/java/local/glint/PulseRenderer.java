@@ -52,6 +52,121 @@ final class PulseRenderer {
         sunPaint.setAlpha((int)Math.round(255*intensity*a));
         c.save();c.translate(x,y);c.drawCircle(0,0,54,sunPaint);c.restore();
     }
+    private static boolean dawnTiming(String style) {
+        return "dawn".equals(style) || (style != null && style.startsWith("aurora_"));
+    }
+
+    // Reuse contours and a unit bloom across frames. No offscreen layer or blur pass.
+    private final Path contour = new Path();
+    private final float[] heights = new float[81];
+    private final Paint bloom = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    private int bloomTint;
+    private static float bell(float x) { return (float)Math.exp(-x*x); }
+
+    private void glow(Canvas c, float x, float y, float rx, float ry, double angle, double alpha) {
+        if (alpha < .002) return;
+        bloom.setAlpha((int)Math.round(255 * intensity * clamp01(alpha)));
+        c.save();
+        c.translate(x,y);
+        c.rotate((float)Math.toDegrees(angle));
+        c.scale(rx,ry);
+        c.drawRect(-1,-1,1,1,bloom);
+        c.restore();
+    }
+
+    private void aurora(Canvas c, Metrics m, String style, float cy, double p, double a,
+                        int core, int mid, int halo) {
+        if (a <= 0) return;
+        if (bloom.getShader() == null || bloomTint != mid) {
+            bloomTint = mid;
+            int rgb = mid & 0xffffff;
+            bloom.setShader(new RadialGradient(0,0,1,
+                new int[]{rgb|0xff000000,rgb|0xa8000000,rgb|0x30000000,rgb|0x06000000,rgb},
+                new float[]{0,.19f,.5f,.8f,1},Shader.TileMode.CLAMP));
+        }
+        float q=(float)Dawn.travel(p), d=2*q-1, u=135*d, scale=m.w/360f;
+        float y, curve, strength, lean=0, radius, power, width=1.2f, edge=.64f;
+        float spread=30+135*q;
+        switch(style) {
+            case "aurora_shore" -> {
+                y=118-27*d; curve=.00155f; strength=.44f; lean=-.22f;
+                radius=85; power=.94f; edge=.7f;
+            }
+            case "aurora_morning" -> {
+                y=123-22*d; curve=.00112f; strength=.49f; u=0;
+                radius=spread*.69f; power=.85f;
+            }
+            case "aurora_lake" -> {
+                y=119-26*d; curve=.00068f; strength=.54f; u=0;
+                radius=65+68*q; power=.9f;
+            }
+            case "aurora_merge" -> {
+                y=128-20*d; curve=.00146f; strength=.52f; u=157*(1-q);
+                radius=67; power=.72f; edge=.73f;
+            }
+            default -> {
+                y=147-29*d; curve=-.00245f; strength=.56f; u*=-.72f;
+                radius=91; power=.95f; edge=.79f; width=1.45f;
+            }
+        }
+        c.save();
+        c.translate(m.w*.5f,cy+30*scale);
+        c.scale(scale,scale);
+        for(int j=0;j<heights.length;j++){
+            float x=j*5-200;
+            heights[j]=switch(style){
+                case "aurora_shore" -> 12+110*bell((x-u)/88);
+                case "aurora_morning" -> 12+85*bell(x/spread);
+                case "aurora_lake" -> 21+96*bell(x/(58+90*q));
+                case "aurora_merge" -> 21+57.12f*(bell((x-u)/60)+bell((x+u)/60));
+                default -> 16+91*bell((x-u)/112);
+            };
+        }
+        beam.setStyle(Paint.Style.FILL);
+        for(int k=0;k<20;k++){
+            float f=(k+.5f)/20;
+            beam.setColor(withAlpha(halo,a*strength*(1-f)/10));
+            if(beam.getAlpha()==0) continue;
+            contour.rewind();
+            contour.moveTo(-200,y+curve*40000);
+            contour.quadTo(0,y-curve*40000,200,y+curve*40000);
+            for(int j=80;j>=0;j--){
+                float x=j*5-200,h=heights[j]*f;
+                contour.lineTo(x+lean*h,y+curve*x*x-h);
+            }
+            contour.close();
+            c.drawPath(contour,beam);
+        }
+        contour.rewind();
+        contour.moveTo(-200,y+curve*40000);
+        contour.quadTo(0,y-curve*40000,200,y+curve*40000);
+        beam.setStyle(Paint.Style.STROKE);
+        for(int j=3;j>=0;j--){
+            beam.setStrokeWidth(width*(j==3?19:j==2?8:j==1?3:1));
+            beam.setColor(withAlpha(j==0?core:j==1?mid:halo,a*edge*(j==3?.026:j==2?.071:j==1?.15:1)));
+            c.drawPath(contour,beam);
+        }
+        float z=y+curve*u*u;
+        double angle=Math.atan(2*curve*u);
+        glow(c,u,z,radius,style.equals("aurora_bay")?17:13,angle,power*a);
+        if(style.equals("aurora_merge")) {
+            glow(c,-u,z,radius,14,-angle,power*a);
+        } else if(style.equals("aurora_shore")){
+            for(int x=-180;x<=180;x+=4){
+                float k=bell((x-u)/86);
+                float h=12+k*(float)(77+27*Math.sin(.106*x-3*d)+13*Math.cos(.23*x-d));
+                glow(c,x-5,y+curve*x*x-h*.48f,3,h*.72f,-.2,.38*k*a);
+            }
+        } else if(style.equals("aurora_lake")){
+            for(int j=1;j<17;j++){
+                float f=j/17f;
+                glow(c,13*f*(float)Math.sin(j*4+4*d),y+9+j*6+5*q,
+                    10+80*(1-f)+19*(float)Math.cos(j*3+d*3),2.8f,0,.64*(1-f)*a);
+            }
+        }
+        c.restore();
+    }
+
     private void selected(Canvas c,Metrics m,String style,float cy,double p,double a,int core,int mid,int halo){
         float u=m.w/360f,q=(float)(p*(1.42-.42*p)),r=96+19*q;
         c.save();c.translate(m.w/2,cy+29*u);c.scale(u,u);
@@ -341,13 +456,15 @@ final class PulseRenderer {
         int halo = mixColor(0xE1EAFA, accentColor, Math.min(1f, mix * 1.15f));
 
         double width = pulseWidth(p);
-        double bright = "dawn".equals(lightStyle)?Dawn.light(p):pulseBright(p);
+        double bright = dawnTiming(lightStyle)?Dawn.light(p):pulseBright(p);
         float baseSize = iconBaseSize(m);
         float iconCx = m.w * 0.5f;
         float iconCy = iconCenterY(m, iconPos, baseSize);
 
         String style = Settings.normalizeLight(lightStyle);
         switch (style) {
+            case "aurora_shore","aurora_morning","aurora_lake","aurora_merge","aurora_bay" ->
+                aurora(canvas,m,style,iconCy,p,bright,core,mid,halo);
             case "dawn","comet","eclipse","crescent" -> selected(canvas,m,style,iconCy,p,bright,core,mid,halo);
             case Settings.LIGHT_DUAL_DROP -> drawDualDrop(canvas, m, iconCx, iconCy, p, bright, core, mid, halo);
             case Settings.LIGHT_SILK_ELLIPSE -> drawSilkEllipse(canvas, m, iconCx, iconCy, p, width, bright, core, mid, halo);
@@ -914,7 +1031,7 @@ final class PulseRenderer {
             double beat2 = p > 0.34 ? Math.sin(Math.min(1.0, (p - 0.34) / 0.30) * Math.PI) * 0.25 : 0.0;
             alphaFactor = Math.min(1.0, pulseBright(p) + beat2 * (1.0 - p));
         } else {
-            alphaFactor = "dawn".equals(lightStyle)?Dawn.light(p):pulseBright(p);
+            alphaFactor = dawnTiming(lightStyle)?Dawn.light(p):pulseBright(p);
         }
         if (alphaFactor <= 0.005) return;
 

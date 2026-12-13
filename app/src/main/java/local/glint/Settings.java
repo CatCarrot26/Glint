@@ -42,19 +42,19 @@ final class Settings {
     static final String LIGHT_STAR_MOON_DUO = "star_moon_duo";
     static final String LIGHT_ZENITH_STAR = "zenith_star";
 
-    static final String[] CAT_NAMES = { "涟漪 (6)", "柔光 (2)", "月晕 (8)", "精选 (4)" };
+    static final String[] CAT_NAMES = { "涟漪 (6)", "柔光 (2)", "月晕 (8)", "精选 (9)" };
 
     static final String[][] CAT_LIGHT_IDS = {
         { LIGHT_POND, LIGHT_DUAL_DROP, LIGHT_SILK_ELLIPSE, LIGHT_ACOUSTIC_MIST, LIGHT_TOP_DROP, LIGHT_SPRING_WAVE },
         { LIGHT_EDGE_WHITE, LIGHT_PERIMETER },
         { LIGHT_HORIZON, LIGHT_ZENITH_MOON, LIGHT_TIGHT_HALO, LIGHT_HALO_RIPPLE,
-          LIGHT_LUNAR_VEIL, LIGHT_CUTOUT_TWINS, LIGHT_STAR_MOON_DUO, LIGHT_ZENITH_STAR }, {"dawn","comet","eclipse","crescent"}
+          LIGHT_LUNAR_VEIL, LIGHT_CUTOUT_TWINS, LIGHT_STAR_MOON_DUO, LIGHT_ZENITH_STAR }, {"dawn","comet","eclipse","crescent","aurora_shore","aurora_morning","aurora_lake","aurora_merge","aurora_bay"}
     };
 
     static final String[][] CAT_LIGHT_NAMES = {
         { "静水三环", "雨落双涟", "纵屏丝绸波", "柔雾声波晕", "顶孔坠滴波", "月泉涌波" },
         { "左右柔光", "R角流光" },
-        { "底部月晕", "顶部月晕", "顶孔星环", "星环微涟", "月华倾瀑", "挖孔双涟", "星月同辉", "天光星环" }, {"极昼地平线","彗星绕行","日食钻戒","月牙掠影"}
+        { "底部月晕", "顶部月晕", "顶孔星环", "星环微涟", "月华倾瀑", "挖孔双涟", "星月同辉", "天光星环" }, {"极昼地平线","彗星绕行","日食钻戒","月牙掠影","极光掠岸","晨光初照","静湖倒映","双侧归光","月湾托光"}
     };
 
     static String normalizeLight(String lightId) {
