@@ -4,8 +4,8 @@
 @media(max-width:720px){body{padding:12px;font-size:13px}main{display:block}article{position:static}canvas{width:21vh}.grid{grid-template-columns:repeat(2,1fr)}section{padding:12px}button,select{padding:6px 8px}#clock{margin-left:0}}
 </style>
 <header><strong>Glint　通知接力</strong><small>交互原型 · 本地模拟数据 · 点击手机切换纯净模式</small></header>
-<style>#gallery{display:none}.compare #gallery{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;text-align:center;margin:20px 0}.compare #step,.compare article,.compare #cases,.compare #hint,.compare #track,.compare #log,.compare .strip,.compare main section:nth-child(2){display:none}.compare main{display:block}.compare canvas{width:100%;box-shadow:0 0 0 2px #2c333d;margin:4px auto 12px}.compare #gallery button{background:transparent;border:0;padding:0}@media(max-width:740px){.compare #gallery{grid-template-columns:repeat(3,1fr)}}</style>
-<button id="compare">地平线 · 六款同屏提案</button> <small>网页实验款，尚未加入 APK。点击任一款单独查看。</small><div id="gallery"></div>
+<style>#gallery{display:none}.compare #gallery{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;text-align:center;margin:20px 0}.compare #step,.compare article,.compare #cases,.compare #hint,.compare #track,.compare #log,.compare .strip,.compare main section:nth-child(2){display:none}.compare main{display:block}.compare canvas{width:100%;box-shadow:0 0 0 2px #2c333d;margin:4px auto 12px}.compare #gallery button{background:transparent;border:0;padding:0}@media(max-width:740px){.compare #gallery{grid-template-columns:repeat(3,1fr)}}#gallery:not(.withRef) button:last-child{display:none}#gallery.withRef button:last-child{color:#236dd5}@media(min-width:741px){.compare #gallery.withRef{grid-template-columns:repeat(7,1fr)}}@media(max-width:740px){#gallery.withRef button:last-child{grid-column:2}}</style>
+<button id="compare">极光 · 六款同屏提案</button> <small>点击任一款单独查看。网页提案，尚未加入 APK。</small><button id="reference" hidden>对照原版 05</button><div id="gallery"></div>
 <main><article><canvas id="screen" width="720" height="1568"></canvas><div id="phase"></div><p id="pending"></p></article><div>
 <section><h3>场景回放</h3><nav id="cases"></nav><p id="hint"></p>
 <div id="track"></div><input id="seek" type="range" step=".01" min="0" aria-label="时间轴"><nav><button id="toggle">暂停</button><button id="reset">重播</button><button id="step">下一事件</button><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select><span id="clock"></span></nav>
@@ -1046,7 +1046,7 @@
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 const $=s=>document.querySelector(s),G=Glint,W=360,H=W*2656/1220,m=G.metrics(W,H),tau=Math.PI*2,{sin,cos,PI}=Math
-const names=['02 极昼地平线','05 彗星绕行','06 日食钻戒','07 月牙掠影','薄日初升','掠地彗光','双星交界','日蚀过境','极光晨幕','远轨凌空']
+const names=['02 极昼地平线','05 彗星绕行','06 日食钻戒','07 月牙掠影','07 极光掠岸','08 天幕垂光','09 双侧极昼','10 静湖倒映','11 流光绸带','12 双峰合光','05 极光晨幕 · 原版']
 const notes=['晨光沿弧线从左向右流过，地平线缓缓抬升。','彗星沿倾斜椭圆划过一次，远处变细，近处提亮。','细光环逐渐展开，一点钻光从左上滑至右侧。','两条相切的圆弧勾出月牙，弧面转向时自然变薄。',]
 const defaults=[1,0,6,2,0,0,1],base=['#12c875','#428bff','#ff4167','#ffa11b','#8e77fa','#1ab4c7'],glyphs=['wechat','chat','music','mail','camera','star']
 let state=defaults.slice(),colors=base.slice(),id=0,t=0,last=performance.now(),playing=true,looping=true,all=false
@@ -1074,39 +1074,84 @@ function paint(cv,i,p){
  function circle(r,a){return [r*cos(a),r*sin(a)]}
  let top=pos===2,R=(top?70:86)+pad+q*(top?10:22),h=111-42*q,signs=[-1,1]
  switch(i){
- case 4:case 5:case 6:case 7:case 8:case 9:{
- const d=2*q-1,X=135*d,Y=151-18*d,arc=(x)=>Y+.0011*x*x
- function horizon(fn,a=1,w=1.4){line(f=>{let x=f*380-190;return [x,fn(x)]},w,a,core)}
- function sun(x,z,r){glow(x,z,6*r,6*r,.65);glow(x,z,2*r,2*r,.85,mid);glow(x,z,r,r,1,core)}
- function mask(fn){c.save();c.beginPath();c.moveTo(-190,-900);for(let x=-190;x<=190;x+=2)c.lineTo(x,fn(x));c.lineTo(190,-900);c.clip()}
- if(i===4){
-  let z=Y-21-36*d
-  mask(arc);glow(0,z,152,132,.58);glow(0,z,69,68,.63,mid)
-  line(f=>[43*cos(tau*f),z+43*sin(tau*f)],1.7,.86,core);c.restore()
-  horizon(arc);glow(0,Y,129,13,.69)
- }else if(i===5){
-  let slope=.32*d,fn=x=>Y+slope*x+.0019*x*x
-  horizon(fn);sun(X,fn(X),11)
-  for(let j=1;j<=14;j++)line(f=>{let x=X-7*(j+f);return [x,fn(x)-.003*(X-x)**2]},1.6,.75*(1-j/15),mid,4)
- }else if(i===6){
-  let a=x=>Y+.0014*(x-88+45*d)**2,b=x=>Y+24+.0014*(x+88-45*d)**2
-  horizon(a,.55);horizon(b,.83);sun(90-125*q,a(90-125*q),10);sun(-144+155*q,b(-144+155*q),7)
- }else if(i===7){
-  let z=Y-24+26*d,x=109*d
-  mask(arc);glow(0,Y,183,113,.68);glow(0,Y,75,60,.88,mid)
-  c.save();c.globalCompositeOperation='source-over';c.fillStyle='black';c.beginPath();c.arc(x,z,44,0,tau);c.fill();c.restore()
-  line(f=>[x+44*cos(tau*f),z+44*sin(tau*f)],1,.66);c.restore();horizon(arc);glow(x,arc(x),65,8,.75)
- }else if(i===8){
-  for(let j=0;j<65;j++){let x=j*5-160,z=arc(x),k=.5+.5*cos(.026*x-4*d),r=25+69*k
-  glow(x,z-r*.53,10,r,.14*(1-(x/165)**2),halo,.14)}
-  horizon(arc,.86);glow(X,arc(X),71,19,.75)
- }else{
-  let z=Y+42
-  mask(arc);for(let j=0;j<3;j++){let a=.18+.13*d+j*.038
-  line(f=>{let x=f*348-174;return [x,z-114*Math.sqrt(Math.max(0,1-(x/174)**2))+a*x]},1.25,.72-j*.18,mid)}
-  c.restore();horizon(arc);sun(X,arc(X),9)
- }
- break}
+ case 4:case 5:case 6:case 7:case 8:case 9:case 10:{
+  const d=2*q-1,X=135*d,Y=151-18*d,arc=x=>Y+.0011*x*x
+  const bell=x=>Math.exp(-x*x)
+  // Stack translucent contours along a continuous moving profile.
+  function veil(base,height,lean,strength,col=halo,steps=42){
+   const points=[]
+   for(let j=0;j<=80;j++){const x=j*5-200;points.push([x,base(x),height(x)])}
+   c.fillStyle=col
+   for(let k=1;k<=steps;k++){
+    const f=k/steps
+    c.globalAlpha=A*strength*2*(1-f)/steps
+    c.beginPath()
+    for(const [x,z,h] of points)c.lineTo(x,z)
+    for(let l=points.length-1;l>=0;l--){
+     let [x,z,h]=points[l]
+     c.lineTo(x+lean*h*f,z-h*f)
+    }
+    c.closePath();c.fill()
+   }
+   c.globalAlpha=1
+  }
+  function edge(fn,power=.7,w=1.2){
+   line(t=>{let x=t*390-195;return [x,fn(x)]},w,power,core)
+  }
+  if(i===4){
+   // A single bank of fine rays drifts along the illuminated edge.
+   let ridge=x=>118-27*d+.00155*x*x
+   veil(ridge,x=>12+110*bell((x-X)/88),-.22,.44)
+   for(let j=-45;j<=45;j++){
+    const x=j*4,k=bell((x-X)/86),h=12+k*(77+27*sin(.106*x-3*d)+13*cos(.23*x-d))
+    glow(x-5,ridge(x)-h*.48,3,h*.72,.38*k,mid,-.2)
+   }
+   edge(ridge);glow(X,ridge(X),85,13,.94,mid,.0031*X)
+  }else if(i===5){
+   // Curtains suspended from the top, with an undulating lower rim.
+   let base=x=>-y-pad+100+24*sin(x*.016-2.7*d)+16*cos(x*.029+1.5*d)
+   if(pos<.29)base=x=>106+19*sin(.017*x-2.6*d)
+   veil(base,x=>140+66*cos(x*.017+3*d),.28,.46)
+   veil(base,x=>-12-6*cos(x*.04),0,.24,mid)
+   edge(base,.52,1)
+  }else if(i===6){
+   // Grazing light on the side of a planet.
+   for(let s of [-1,1]){
+    c.save();c.scale(s,1);c.rotate(PI/2)
+    let rim=x=>-153+26*B-.00145*x*x
+    veil(rim,x=>-8-83*bell((x-s*132*d)/98),.14,.55)
+    edge(rim,.58);glow(s*132*d,rim(s*132*d),70,12,.77,mid,-s*.38*d)
+    c.restore()
+   }
+  }else if(i===7){
+   let ridge=x=>119-26*d+.00068*x*x
+   veil(ridge,x=>21+96*bell(x/(58+90*q)),0,.54)
+   edge(ridge,.64)
+   glow(0,ridge(0),65+68*q,13,.9,mid)
+   for(let j=1;j<17;j++){
+    let f=j/17,z=9+j*6+5*q
+    glow(13*f*sin(j*4+4*d),ridge(0)+z,10+80*(1-f)+19*cos(j*3+d*3),2.8,.64*(1-f),mid)
+   }
+  }else if(i===8){
+   let hem=x=>119+.0009*x*x+28*sin(x*.015-2.3*d)
+   veil(hem,x=>12+110*bell((x+X)/90),.38,.53)
+   veil(hem,x=>-9-61*bell((x-X)/95),-.22,.44,mid)
+   edge(hem,.57,1.25)
+   glow(X,hem(X),81,12,.69,mid,Math.atan(.0018*X+.42*cos(X*.015-2.3*d)))
+  }else if(i===9){
+   let rim=x=>153-38*q+.0022*x*x
+   veil(rim,x=>20+118*bell((Math.abs(x)-(142-128*q))/61),0,.58)
+   edge(rim,.69)
+   for(let s of [-1,1]){
+    let x=s*(146-140*q)
+    glow(x,rim(x),67,17,.68,mid,Math.atan(x*.0044))
+   }
+  }else{
+   for(let j=0;j<65;j++){let x=j*5-160,z=arc(x),k=.5+.5*cos(.026*x-4*d),r=25+69*k
+    glow(x,z-r*.53,10,r,.14*(1-(x/165)**2),halo,.14)}
+   edge(arc,.86,1.4);glow(X,arc(X),71,19,.75)
+  }
+  break}
  case 0:{
  const ridge=x=>h+580-Math.sqrt(580*580-x*x),x=236*q-118
  glow(0,h,220,94,.34);glow(x,ridge(x),110,46,.57);glow(x,ridge(x),46,32,.43,mid)
@@ -1205,11 +1250,18 @@ function rebuild(){
  $('#log').replaceChildren();log.forEach(([x,msg])=>{let b=document.createElement('div');b.textContent=sec(x)+'　'+msg;b.onclick=()=>jump(x);$('#log').append(b)})
  render()
 }
+let original=false
+$('#reference').onclick=()=>{
+ original=!original
+ $('#reference').textContent=original?'隐藏原版 05':'对照原版 05'
+ $('#gallery').classList.toggle('withRef',original)
+ render()
+}
 let compare=false
 const gallery=names.slice(4).map((name,j)=>button('#gallery','<canvas></canvas>'+name,()=>{inputs.fx.value=4+j;preset=0;manual=[];$('#cases').firstChild.click();location.hash='single'}).firstChild)
 function viewMode(){
- compare=location.hash==='#horizon';document.body.classList.toggle('compare',compare)
- $('#compare').textContent=compare?'返回通知接力':'地平线 · 六款同屏提案'
+ compare=location.hash==='#horizon';$('#reference').hidden=!compare;document.body.classList.toggle('compare',compare)
+ $('#compare').textContent=compare?'返回通知接力':'极光 · 六款同屏提案'
  t=0;playing=true;rebuild()
 }
 $('#compare').onclick=()=>location.hash=compare?'single':'horizon'
@@ -1217,7 +1269,7 @@ onhashchange=viewMode
 function render(){
  if(compare){
   shown=[val('source')];snap={n:[11,11,11,11]};state=[val('color'),shown[0],val('icon'),0,val('pos')/100,0,val('layout')]
-  gallery.forEach((cv,j)=>paint(cv,j+4,t/T));$('#seek').max=T;$('#seek').value=t;$('#clock').textContent=t.toFixed(2)+' / '+T+'s';$('#toggle').textContent=playing?'暂停':'播放';return
+  gallery.forEach((cv,j)=>(j<6||original)&&paint(cv,j+4,t/T));$('#seek').max=T;$('#seek').value=t;$('#clock').textContent=t.toFixed(2)+' / '+T+'s';$('#toggle').textContent=playing?'暂停':'播放';return
  }
 
  snap=frames.findLast(f=>f.x<=t);let {main,n,q,order,ringAt,locked}=snap,cv=$('#screen')
