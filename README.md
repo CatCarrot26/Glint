@@ -122,9 +122,9 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 - **最新版**：[Releases · 微光 Glint](https://github.com/CatCarrot26/Glint/releases/latest) → 下载 `Glint-1.6.6.apk`
 - 直链：<https://github.com/CatCarrot26/Glint/releases/latest/download/Glint-1.6.6.apk>
 
-## 1.7.2 设置分栏
+## 1.7.4 设置分栏
 
-点击底栏或左右滑动切换五个页面。右上角的「关于微光」提供版本、框架状态、项目链接和权限说明。
+点击玻璃底栏图标、沿底栏拖动或左右滑动页面即可切换五个栏目。右上角的「关于微光」提供版本、框架状态、项目链接和权限说明。
 
 | 分栏 | 内容 |
 | --- | --- |

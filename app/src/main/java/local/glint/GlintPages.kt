@@ -4,6 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -13,7 +16,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.*
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,24 +60,92 @@ private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
     val pages = rememberSaveableStateHolder()
     BackHandler(about) { about=false }
     val surface = MiuixTheme.colorScheme.surface
-    Scaffold(contentWindowInsets=WindowInsets(0,0,0,0),containerColor=surface,
-        bottomBar={
-            if(!about) NavigationBar(color=surface,showDivider=false) {
-                tabs.forEachIndexed { index,(label,icon) ->
-                    NavigationBarItem(selected=pager.currentPage==index,
-                        onClick={scope.launch { pager.animateScrollToPage(index) }},
-                        icon=icon,label=label)
+    val scene = rememberGraphicsLayer()
+    val frost = rememberGraphicsLayer()
+    val density = LocalDensity.current
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val dark = surface.luminance() < .5f
+    val tint = if(dark) Color(0xff24252a) else Color(0xfff5f6fa)
+    val radius = with(density) { 13.dp.toPx() }
+    val blur = remember(radius) { BlurEffect(radius,radius,TileMode.Clamp) }
+    Scaffold(contentWindowInsets=WindowInsets(0,0,0,0),containerColor=surface) {
+        if(about) {
+            Page("关于",true,{about=false}) { About(online) }
+        } else Box(Modifier.fillMaxSize()) {
+            HorizontalPager(state=pager,modifier=Modifier.fillMaxSize().drawWithContent {
+                // Reuse the display list. Blur only the short strip behind the floating bar.
+                scene.record { this@drawWithContent.drawContent() }
+                drawLayer(scene)
+                val h = 62.dp.roundToPx()
+                val margin = 16.dp.roundToPx()
+                val w = (size.width.toInt()-2*margin).coerceAtLeast(1)
+                val top = size.height-h-(bottom+10.dp).roundToPx()
+                frost.renderEffect = blur
+                frost.record(size=IntSize(w,h)) {
+                    translate(-margin.toFloat(),-top) { drawLayer(scene) }
+                }
+                val fadeStart=top-20.dp.toPx()
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent,surface.copy(alpha=.92f)),
+                    startY=fadeStart,endY=size.height))
+            }) { page ->
+                pages.SaveableStateProvider(page) {
+                    Page(if(page==0) "微光" else tabs[page].first,false,{about=true}) {
+                        body(page)
+                        Spacer(Modifier.height(bottom+72.dp))
+                    }
                 }
             }
-        }
-    ) { padding ->
-        val area=Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        if(about) {
-            Box(area) { Page("关于",true,{about=false}) { About(online) } }
-        } else {
-            HorizontalPager(state=pager,modifier=area) { page ->
-                pages.SaveableStateProvider(page) {
-                    Page(if(page==0) "微光" else tabs[page].first,false,{about=true}) { body(page) }
+            val pill=RoundedCornerShape(50)
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .padding(start=16.dp,end=16.dp,bottom=10.dp)
+                .fillMaxWidth().height(62.dp)
+                .shadow(12.dp,pill,clip=false,ambientColor=Color.Black.copy(.22f),
+                    spotColor=Color.Black.copy(.30f))
+                .clip(pill)
+                .pointerInput(pager,rtl) {
+                    var target = 0
+                    fun scrub(x:Float) {
+                        val unit=(size.width-12.dp.toPx())/tabs.size
+                        val progress=(((if(rtl) size.width-x else x)-6.dp.toPx())/unit-.5f)
+                            .coerceIn(0f,tabs.lastIndex.toFloat())
+                        target=progress.roundToInt()
+                        pager.requestScrollToPage(target,progress-target)
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart={scrub(it.x)},
+                        onHorizontalDrag={change,_ -> change.consume(); scrub(change.position.x)},
+                        onDragEnd={scope.launch { pager.animateScrollToPage(target) }},
+                        onDragCancel={scope.launch { pager.animateScrollToPage(pager.currentPage) }}
+                    )
+                }.drawBehind {
+                    drawLayer(frost)
+                    drawRect(tint.copy(alpha=if(dark) .67f else .55f))
+                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(if(dark) .09f else .36f),Color.Transparent)))
+                    val stroke=1.dp.toPx()
+                    drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(if(dark) .32f else .96f),
+                        Color.White.copy(if(dark) .08f else .45f))),topLeft=Offset(stroke/2,stroke/2),
+                        size=Size(size.width-stroke,size.height-stroke),cornerRadius=CornerRadius(size.height/2),
+                        style=Stroke(stroke))
+                    val index=pager.currentPage+pager.currentPageOffsetFraction
+                    val step=(size.width-12.dp.toPx())/tabs.size
+                    val inset=6.dp.toPx()
+                    val x=inset+step*(if(layoutDirection==androidx.compose.ui.unit.LayoutDirection.Rtl)
+                        tabs.lastIndex-index else index)
+                    drawRoundRect(if(dark) Color.White.copy(.17f) else Color.White.copy(.85f),
+                        Offset(x,inset),Size(step,size.height-2*inset),CornerRadius(size.height/2))
+                },contentAlignment=Alignment.Center) {
+                NavigationBar(modifier=Modifier.padding(horizontal=6.dp),color=Color.Transparent,
+                    mode=NavigationBarDisplayMode.IconOnly,showDivider=false,defaultWindowInsetsPadding=false) {
+                    tabs.forEachIndexed { index,(label,icon) ->
+                        val navigate:()->Unit={scope.launch { pager.animateScrollToPage(index) }}
+                        NavigationBarItem(selected=pager.currentPage==index,onClick=navigate,
+                            icon=icon,label=label,modifier=Modifier.semantics(mergeDescendants=true) {
+                                role=Role.Tab
+                                selected=pager.currentPage==index
+                                onClick { navigate(); true }
+                            })
+                    }
                 }
             }
         }
@@ -76,7 +154,9 @@ private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
 
 @Composable private fun Page(title:String,detail:Boolean,action:()->Unit,body:@Composable ()->Unit) {
     val behavior=MiuixScrollBehavior()
-    Scaffold(popupHost={},topBar={
+    Scaffold(popupHost={},contentWindowInsets=WindowInsets.systemBars.only(
+        if(detail) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal
+    ),topBar={
         TopAppBar(title=title,scrollBehavior=behavior,navigationIcon={
             if(detail) IconButton(onClick=action,modifier=Modifier.padding(start=12.dp)) {
                 Icon(back,"返回",Modifier.size(24.dp),tint=MiuixTheme.colorScheme.onSurface)
