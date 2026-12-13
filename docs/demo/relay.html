@@ -4,8 +4,8 @@
 @media(max-width:720px){body{padding:12px;font-size:13px}main{display:block}article{position:static}canvas{width:21vh}.grid{grid-template-columns:repeat(2,1fr)}section{padding:12px}button,select{padding:6px 8px}#clock{margin-left:0}}
 </style>
 <header><strong>Glint　通知接力</strong><small>交互原型 · 本地模拟数据 · 点击手机切换纯净模式</small></header>
-<style>#gallery{display:none}.compare #gallery{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;text-align:center;margin:20px 0}.compare #step,.compare article,.compare #cases,.compare #hint,.compare #track,.compare #log,.compare .strip,.compare main section:nth-child(2){display:none}.compare main{display:block}.compare canvas{width:100%;box-shadow:0 0 0 2px #2c333d;margin:4px auto 12px}.compare #gallery button{background:transparent;border:0;padding:0}@media(max-width:740px){.compare #gallery{grid-template-columns:repeat(3,1fr)}}#gallery:not(.withRef) button:last-child{display:none}#gallery.withRef button:last-child{color:#236dd5}@media(min-width:741px){.compare #gallery.withRef{grid-template-columns:repeat(7,1fr)}}@media(max-width:740px){#gallery.withRef button:last-child{grid-column:2}}</style>
-<button id="compare">极光 · 六款同屏提案</button> <small>点击任一款单独查看。网页提案，尚未加入 APK。</small><button id="reference" hidden>对照原版极光</button><div id="gallery"></div>
+<style>#gallery{display:none}.compare #gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;text-align:center;margin:20px 0}.compare #step,.compare article,.compare #cases,.compare #hint,.compare #track,.compare #log,.compare .strip,.compare main section:nth-child(2){display:none}.compare main{display:block}.compare canvas{width:100%;box-shadow:0 0 0 2px #2c333d;margin:4px auto 12px}.compare #gallery button{background:transparent;border:0;padding:0}@media(max-width:740px){.compare #gallery{grid-template-columns:repeat(2,1fr)}}#gallery:not(.withRef) button:last-child{display:none}#gallery.withRef button:last-child{color:#236dd5}@media(min-width:741px){.compare #gallery.withRef{grid-template-columns:repeat(6,1fr)}}@media(max-width:740px){#gallery.withRef button:last-child{grid-column:2}}</style>
+<button id="compare">极光 · 十款同屏提案</button> <small>点击任一款单独查看。网页提案，尚未加入 APK。</small><button id="reference" hidden>对照原版极光</button><div id="gallery"></div>
 <main><article><canvas id="screen" width="720" height="1568"></canvas><div id="phase"></div><p id="pending"></p></article><div>
 <section><h3>场景回放</h3><nav id="cases"></nav><p id="hint"></p>
 <div id="track"></div><input id="seek" type="range" step=".01" min="0" aria-label="时间轴"><nav><button id="toggle">暂停</button><button id="reset">重播</button><button id="step">下一事件</button><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select><span id="clock"></span></nav>
@@ -1046,7 +1046,7 @@
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 const $=s=>document.querySelector(s),G=Glint,W=360,H=W*2656/1220,m=G.metrics(W,H),tau=Math.PI*2,{sin,cos,PI}=Math
-const names=['02 极昼地平线','05 彗星绕行','06 日食钻戒','07 月牙掠影','01 极光掠岸','02 晨光初照','03 垂直光帘','04 静湖倒映','05 双侧归光','06 远岸微光','原版 · 极光晨幕']
+const names=['02 极昼地平线','05 彗星绕行','06 日食钻戒','07 月牙掠影','01 极光掠岸','02 晨光初照','04 静湖倒映','05 双侧归光','07 月湾托光','08 斜掠星芒','09 日出微熹','10 暗面流辉','11 潮光外展','12 霜羽极光','原版 · 极光晨幕']
 const notes=['晨光沿弧线从左向右流过，地平线缓缓抬升。','彗星沿倾斜椭圆划过一次，远处变细，近处提亮。','细光环逐渐展开，一点钻光从左上滑至右侧。','两条相切的圆弧勾出月牙，弧面转向时自然变薄。',]
 const defaults=[1,0,6,2,0,0,1],base=['#12c875','#428bff','#ff4167','#ffa11b','#8e77fa','#1ab4c7'],glyphs=['wechat','chat','music','mail','camera','star']
 let state=defaults.slice(),colors=base.slice(),id=0,t=0,last=performance.now(),playing=true,looping=true,all=false
@@ -1074,7 +1074,7 @@ function paint(cv,i,p){
  function circle(r,a){return [r*cos(a),r*sin(a)]}
  let top=pos===2,R=(top?70:86)+pad+q*(top?10:22),h=111-42*q,signs=[-1,1]
  switch(i){
- case 4:case 5:case 6:case 7:case 8:case 9:case 10:{
+ case 4:case 5:case 6:case 7:case 8:case 9:case 10:case 11:case 12:case 13:case 14:{
   const d=2*q-1,X=135*d,Y=151-18*d,arc=x=>Y+.0011*x*x
   const bell=x=>Math.exp(-x*x)
   // Stack translucent contours along a continuous moving profile.
@@ -1112,10 +1112,6 @@ function paint(cv,i,p){
    veil(ridge,x=>12+85*bell(x/w),0,.49)
    edge(ridge,.64);glow(0,ridge(0),w*.69,15,.85,mid)
   }else if(i===6){
-   let hem=pos<.29?x=>120+.001*x*x:x=>-y-pad+107+14*d-.00135*x*x
-   veil(hem,x=>28+119*bell((x+X)/94),0,.55)
-   edge(hem,.68);glow(-X,hem(-X),86,13,.78,mid,Math.atan((pos<.29?-.002:.0027)*X))
-  }else if(i===7){
    let ridge=x=>119-26*d+.00068*x*x
    veil(ridge,x=>21+96*bell(x/(58+90*q)),0,.54)
    edge(ridge,.64)
@@ -1124,18 +1120,54 @@ function paint(cv,i,p){
     let f=j/17,z=9+j*6+5*q
     glow(13*f*sin(j*4+4*d),ridge(0)+z,10+80*(1-f)+19*cos(j*3+d*3),2.8,.64*(1-f),mid)
    }
-  }else if(i===8){
+  }else if(i===7){
    let ridge=x=>128-20*d+.00146*x*x,spot=157*(1-q)
    veil(ridge,x=>21+84*(bell((x-spot)/60)+bell((x+spot)/60))*.68,0,.52)
    edge(ridge,.73)
    for(let u of [-spot,spot])glow(u,ridge(u),67,14,.72,mid,Math.atan(.00292*u))
+  }else if(i===8){
+   const bowl=x=>147-29*d-.00245*x*x,u=-X*.72
+   veil(bowl,x=>16+91*bell((x-u)/112),0,.56)
+   edge(bowl,.79,1.45)
+   glow(u,bowl(u),91,17,.95,mid,Math.atan(-.0049*u))
   }else if(i===9){
-   let ridge=x=>112-15*d+.00091*x*x,u=-X*.85,z=ridge(u)
-   edge(ridge,.65);glow(u,z,89,16,.91,mid,Math.atan(.00182*u))
-   for(let j=1;j<17;j++){
-    let f=j/17
-    glow(u+8*f*sin(j*4+3*d),z+9+j*6,10+48*(1-f)*(1+.21*cos(j*3+d*3)),3,.73*(1-f),mid)
+   const rim=x=>118-19*d+.0016*x*x-.38*x,u=172*d,z=rim(u),angle=Math.atan(.0032*u-.38)
+   veil(rim,x=>7+82*bell((x-u+32)/72),-.38,.47)
+   edge(rim,.49)
+   glow(u,z,102,12,.95,mid,angle)
+   glow(u,z,24,24,.78);glow(u,z,8,8,1,core)
+  }else if(i===10){
+   const rim=x=>141-13*d+.0011*x*x,r=46,z=rim(0)+r-61*q
+   veil(rim,x=>22+103*bell(x/108),0,.47)
+   c.save();c.beginPath();c.moveTo(-195,-200)
+   for(let x=-195;x<=195;x+=3)c.lineTo(x,rim(x))
+   c.lineTo(195,-200);c.clip()
+   glow(0,z,132,132,.68)
+   const sun=c.createLinearGradient(0,z-r,0,rim(0))
+   sun.addColorStop(0,G.withAlpha(core,.95*A));sun.addColorStop(1,G.withAlpha(mid,.12*A))
+   c.fillStyle=sun;c.beginPath();c.arc(0,z,r,0,tau);c.fill();c.restore()
+   edge(rim,.68);glow(0,rim(0),99,11,.87,mid)
+  }else if(i===11){
+   const rim=x=>88+21*d+.00288*x*x,u=-X
+   veil(rim,x=>-32-123*bell((x-u)/112),0,.57)
+   edge(rim,.78,1.45)
+   glow(u,rim(u),74,16,.93,mid,Math.atan(.00576*u))
+  }else if(i===12){
+   const rim=x=>104-26*d+.00195*x*x,w=19+188*q
+   veil(rim,x=>-62*bell(x/w),0,.32)
+   for(const sign of signs){
+    line(t=>{let x=sign*t*w;return [x,rim(x)]},1.55,.86,core)
+    glow(sign*w,rim(w),59,18,.94,mid,sign*Math.atan(.0039*w))
    }
+   glow(0,rim(0),w,18,.46)
+  }else if(i===13){
+   const rim=x=>142-24*d+.00165*x*x,u=X*.67
+   veil(rim,x=>21+96*bell((x-u)/100),.44,.42)
+   for(let j=-32;j<=32;j++){
+    const x=j*6,k=bell((x-u)/95),h=(22+116*k)*(.78+.22*cos(j*2.4-4*d))
+    glow(x+.21*h,rim(x)-.46*h,4,h*.7,.52*k,mid,.43)
+   }
+   edge(rim,.66);glow(u,rim(u),94,16,.83,mid,Math.atan(.0033*u))
   }else{
    for(let j=0;j<65;j++){let x=j*5-160,z=arc(x),k=.5+.5*cos(.026*x-4*d),r=25+69*k
     glow(x,z-r*.53,10,r,.14*(1-(x/165)**2),halo,.14)}
@@ -1251,7 +1283,7 @@ let compare=false
 const gallery=names.slice(4).map((name,j)=>button('#gallery','<canvas></canvas>'+name,()=>{inputs.fx.value=4+j;preset=0;manual=[];$('#cases').firstChild.click();location.hash='single'}).firstChild)
 function viewMode(){
  compare=location.hash==='#horizon';$('#reference').hidden=!compare;document.body.classList.toggle('compare',compare)
- $('#compare').textContent=compare?'返回通知接力':'极光 · 六款同屏提案'
+ $('#compare').textContent=compare?'返回通知接力':'极光 · 十款同屏提案'
  t=0;playing=true;rebuild()
 }
 $('#compare').onclick=()=>location.hash=compare?'single':'horizon'
@@ -1259,7 +1291,7 @@ onhashchange=viewMode
 function render(){
  if(compare){
   shown=[val('source')];snap={n:[11,11,11,11]};state=[val('color'),shown[0],val('icon'),0,val('pos')/100,0,val('layout')]
-  gallery.forEach((cv,j)=>(j<6||original)&&paint(cv,j+4,t/T));$('#seek').max=T;$('#seek').value=t;$('#clock').textContent=t.toFixed(2)+' / '+T+'s';$('#toggle').textContent=playing?'暂停':'播放';return
+  gallery.forEach((cv,j)=>(j<gallery.length-1||original)&&paint(cv,j+4,t/T));$('#seek').max=T;$('#seek').value=t;$('#clock').textContent=t.toFixed(2)+' / '+T+'s';$('#toggle').textContent=playing?'暂停':'播放';return
  }
 
  snap=frames.findLast(f=>f.x<=t);let {main,n,q,order,ringAt,locked}=snap,cv=$('#screen')

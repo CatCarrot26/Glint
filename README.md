@@ -93,7 +93,7 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 
 ## 在线预览
 
-[极光晨幕衍生 · 六款同屏提案](https://catcarrot26.github.io/Glint/demo/relay.html#horizon)（仅网页，未收入 v1.6.4）
+[极光晨幕衍生 · 十款同屏提案](https://catcarrot26.github.io/Glint/demo/relay.html#horizon)（仅网页，未收入 v1.6.4）
 
 [新版四款光效与通知接力](https://catcarrot26.github.io/Glint/demo/relay.html) · [原有 16 款光效](https://catcarrot26.github.io/Glint/demo/)
 
