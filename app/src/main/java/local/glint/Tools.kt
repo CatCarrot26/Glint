@@ -166,5 +166,4 @@ private enum class DebugFlag(val key:String,val label:String,val detail:String){
         SuperArrow("开发者选项与无线配对",onClick={ctx.open(Intent(SystemSettings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))})
         SuperArrow("Wi-Fi",onClick={ctx.open(Intent(SystemSettings.ACTION_WIFI_SETTINGS))})
     }
-    SmallTitle("微光 1.7.1")
 }

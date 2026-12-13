@@ -11,7 +11,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
@@ -50,6 +50,8 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.isNavigationBarContrastEnforced = false
+        window.isStatusBarContrastEnforced = false
         setContent {
             val service = Bridge.service
             var online by remember { mutableStateOf(false) }
@@ -62,28 +64,14 @@ class SettingsActivity : ComponentActivity() {
                 saved?.forEach { (key,v) -> if (v != null) values[key] = v }
             }
             MiuixTheme(colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                var page by rememberSaveable { mutableIntStateOf(0) }
-                Scaffold(topBar = {
-                    Column {
-                        SmallTopAppBar(title = "微光")
-                        TabRow(listOf("息屏","通知","锁屏","亮屏","调试"),page,{ page=it },
-                            modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),
-                            minWidth=44.dp, itemSpacing=2.dp)
-                    }
-                }) { padding ->
-                    key(page) {
-                        val scroll = rememberScrollState()
-                        Column(Modifier.fillMaxSize().padding(padding).navigationBarsPadding()
-                            .verticalScroll(scroll).padding(bottom=28.dp)) {
-                            if (page < 3 && !online) SmallTitle("未连接 LSPosed · 仅预览，无法保存")
-                            when(page) {
-                                0 -> Light()
-                                1 -> Notifications()
-                                2 -> Lock()
-                                3 -> AwakePage(resumed)
-                                4 -> DebugPage(resumed)
-                            }
-                        }
+                GlintPages(online) { page ->
+                    if (page < 3 && !online) SmallTitle("未连接 LSPosed · 仅预览，无法保存")
+                    when (page) {
+                        0 -> Light()
+                        1 -> Notifications()
+                        2 -> Lock()
+                        3 -> AwakePage(resumed)
+                        4 -> DebugPage(resumed)
                     }
                 }
             }
