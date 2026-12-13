@@ -74,6 +74,24 @@ final class PulseRenderer {
         c.restore();
     }
 
+    private void drawVeil(Canvas c,float y,float curve,float lean,float strength,double a,int halo){
+        beam.setStyle(Paint.Style.FILL);
+        for(int k=0;k<20;k++){
+            float f=(k+.5f)/20;
+            beam.setColor(withAlpha(halo,a*strength*(1-f)/10));
+            if(beam.getAlpha()==0) continue;
+            contour.rewind();
+            contour.moveTo(-200,y+curve*40000);
+            contour.quadTo(0,y-curve*40000,200,y+curve*40000);
+            for(int j=80;j>=0;j--){
+                float x=j*5-200,h=heights[j]*f;
+                contour.lineTo(x+lean*h,y+curve*x*x-h);
+            }
+            contour.close();
+            c.drawPath(contour,beam);
+        }
+    }
+
     private void aurora(Canvas c, Metrics m, String style, float cy, double p, double a,
                         int core, int mid, int halo) {
         if (a <= 0) return;
@@ -87,10 +105,20 @@ final class PulseRenderer {
         float q=(float)Dawn.travel(p), d=2*q-1, u=135*d, scale=m.w/360f;
         float y, curve, strength, lean=0, radius, power, width=1.2f, edge=.64f;
         float spread=30+135*q;
+        boolean wave=style.startsWith("aurora_wave_");
+        float span=96, peak=100, softness=14;
         switch(style) {
-            case "aurora_shore" -> {
+            case "aurora_mist","aurora_silk","aurora_haze","aurora_wave_mist","aurora_wave_silk","aurora_wave_haze","aurora_shore" -> {
                 y=118-27*d; curve=.00155f; strength=.44f; lean=-.22f;
                 radius=85; power=.94f; edge=.7f;
+                if(wave){ strength=.39f; lean=-.20f; }
+                switch(style){
+                    case "aurora_mist" -> strength=.42f;
+                    case "aurora_silk" -> strength=.31f;
+                    case "aurora_haze" -> { strength=.46f; lean=-.12f; }
+                    case "aurora_wave_silk" -> { span=98; peak=111; softness=17; lean=-.25f; }
+                    case "aurora_wave_haze" -> { span=121; peak=87; softness=22; lean=-.16f; }
+                }
             }
             case "aurora_morning" -> {
                 y=123-22*d; curve=.00112f; strength=.49f; u=0;
@@ -112,9 +140,15 @@ final class PulseRenderer {
         c.save();
         c.translate(m.w*.5f,cy+30*scale);
         c.scale(scale,scale);
+        float centerX=u+7*(float)Math.sin(3*d);
         for(int j=0;j<heights.length;j++){
             float x=j*5-200;
             heights[j]=switch(style){
+                case "aurora_mist" -> 9+94*bell((x-centerX)/94);
+                case "aurora_silk" -> 9+110*bell((x-centerX)/98);
+                case "aurora_haze" -> 6+67*bell((x-centerX)/131);
+                case "aurora_wave_mist","aurora_wave_silk","aurora_wave_haze" ->
+                    12+bell((x-u)/span)*(106+.56f*Mist.lift(x,d,style));
                 case "aurora_shore" -> 12+110*bell((x-u)/88);
                 case "aurora_morning" -> 12+85*bell(x/spread);
                 case "aurora_lake" -> 21+96*bell(x/(58+90*q));
@@ -122,20 +156,29 @@ final class PulseRenderer {
                 default -> 16+91*bell((x-u)/112);
             };
         }
-        beam.setStyle(Paint.Style.FILL);
-        for(int k=0;k<20;k++){
-            float f=(k+.5f)/20;
-            beam.setColor(withAlpha(halo,a*strength*(1-f)/10));
-            if(beam.getAlpha()==0) continue;
+        drawVeil(c,y,curve,lean,strength,a,halo);
+        if(style.equals("aurora_silk")){
+            float center=u-16+15*(float)Math.sin(3*d);
+            for(int j=0;j<heights.length;j++)
+                heights[j]=5+127*bell((j*5-200-center)/45);
+            drawVeil(c,y,curve,-.32f,.17f,a,mid);
+        }
+        if(wave){
+            c.save();
             contour.rewind();
-            contour.moveTo(-200,y+curve*40000);
-            contour.quadTo(0,y-curve*40000,200,y+curve*40000);
-            for(int j=80;j>=0;j--){
-                float x=j*5-200,h=heights[j]*f;
-                contour.lineTo(x+lean*h,y+curve*x*x-h);
-            }
+            contour.moveTo(-200,-240);
+            contour.lineTo(-200,y+curve*40000-1);
+            contour.quadTo(0,y-curve*40000-1,200,y+curve*40000-1);
+            contour.lineTo(200,-240);
             contour.close();
-            c.drawPath(contour,beam);
+            c.clipPath(contour);
+            for(int x=-216;x<=216;x+=3){
+                float k=bell((x-u)/span);
+                if(k<.025f) continue;
+                float h=14+k*(peak+Mist.lift(x,d,style));
+                glow(c,x-7,y+curve*x*x-h*.53f,softness,h*.73f,lean,1.02*k*a/softness);
+            }
+            c.restore();
         }
         contour.rewind();
         contour.moveTo(-200,y+curve*40000);
@@ -463,7 +506,8 @@ final class PulseRenderer {
 
         String style = Settings.normalizeLight(lightStyle);
         switch (style) {
-            case "aurora_shore","aurora_morning","aurora_lake","aurora_merge","aurora_bay" ->
+            case "aurora_shore","aurora_morning","aurora_lake","aurora_merge","aurora_bay",
+                 "aurora_mist","aurora_silk","aurora_haze","aurora_wave_mist","aurora_wave_silk","aurora_wave_haze" ->
                 aurora(canvas,m,style,iconCy,p,bright,core,mid,halo);
             case "dawn","comet","eclipse","crescent" -> selected(canvas,m,style,iconCy,p,bright,core,mid,halo);
             case Settings.LIGHT_DUAL_DROP -> drawDualDrop(canvas, m, iconCx, iconCy, p, bright, core, mid, halo);

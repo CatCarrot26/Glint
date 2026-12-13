@@ -35,7 +35,7 @@ import io.github.libxposed.service.XposedService;
 import io.github.libxposed.service.XposedServiceHelper;
 
 public final class SettingsActivity extends Activity {
-    private static final String VERSION = "1.6.5";
+    private static final String VERSION = "1.6.6";
     private static final String DISCONNECTED = "等待 Xposed 框架连接。请在管理器中启用模块并勾选系统界面、息屏与锁屏编辑。";
     private static final String SAVED_LIVE = "已保存 · 息屏光效与图标样式即时生效";
     private static final String SAVED_REBOOT = "改动已保存 · 桌面与锁屏开关需重启生效";

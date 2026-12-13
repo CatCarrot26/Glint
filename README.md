@@ -1,6 +1,6 @@
 # 微光 Glint
 
-> 把小米澎湃 OS 祖传的那一条「蓝光波纹」，换成 20 款可换的克制系息屏光效。
+> 把小米澎湃 OS 祖传的那一条「蓝光波纹」，换成 31 款可换的克制系息屏光效。
 > LSPosed 模块 · 适用于 HyperOS / Android 16+（`minApiVersion=102`）
 
 <p align="center">
@@ -23,7 +23,7 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 
 微光做了三件事：
 
-1. **把「祖传动画」变成 20 款可换的样式。** 涟漪、柔光、月晕和精选系列均用原生 Canvas 绘制。实验性呼吸灯会按需短时申请绘制锁。
+1. **把「祖传动画」变成 31 款可换的样式。** 涟漪、柔光、月晕和精选系列均用原生 Canvas 绘制。实验性呼吸灯会按需短时申请绘制锁。
 2. **让 App 图标跟着光效一起出现。** 以前息屏只有一团白光，现在能一眼看到「是微信还是邮件」——图标与光效共用同一个帧时钟，同步淡入淡出。
 3. **把光效交给大家来长。** 这份仓库里的每一款样式都欢迎被推翻重做，[创意征集](#创意征集) 长期有效。
 
@@ -31,13 +31,13 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 
 ## 主要功能
 
-### 1. 20 款息屏光效（默认 8 秒）
+### 1. 31 款息屏光效（默认 8 秒）
 
 主动画可设 3～9 秒。极昼地平线的光点在周期中点经过中央，默认 8 秒时第 2～6 秒保持高亮。
 
 | 分类 | 光效 | 一句话 |
 | --- | --- | --- |
-| 精选 | 极昼地平线、彗星绕行、日食钻戒、月牙掠影 | [交互预览](https://catcarrot26.github.io/Glint/demo/relay.html) |
+| 精选 | 极昼地平线、彗星绕行、日食钻戒、月牙掠影、极光掠岸、晨光初照、静湖倒映、双侧归光、月湾托光、掠岸薄雾、掠岸柔纱、掠岸漫光、起伏薄雾、起伏柔纱、起伏漫光 | [交互预览](https://catcarrot26.github.io/Glint/demo/relay.html) |
 | 涟漪 · 纯羽化径向水波，无硬线 | `静水三环` `雨落双涟` `纵屏丝绸波` `柔雾声波晕` `顶孔坠滴波` `月泉涌波` | 从通知中心荡开的柔光水波，三环错峰、纵向拉伸或自顶孔坠落 |
 | 柔光 · 贴边 | `左右柔光` `R角流光` | 双侧溢出式柔光；沿屏幕真实 `RoundedCorner` 半径跑一圈光带 |
 | 月晕 · 贴挖孔 | `底部月晕` `顶部月晕` `顶孔星环` `星环微涟` `月华倾瀑` `挖孔双涟` `星月同辉` `天光星环` | 紧贴前置挖孔的月华与星环，含上下月晕、月华倾瀑与星月同辉 |
@@ -93,7 +93,7 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 
 ## 在线预览
 
-[极光晨幕衍生 · 十款同屏提案](https://catcarrot26.github.io/Glint/demo/relay.html#horizon)（仅网页，未收入 v1.6.4）
+[极光晨幕衍生 · 十款同屏提案](https://catcarrot26.github.io/Glint/demo/relay.html#horizon)（01、02、04、05、07 已收入 App，其余为网页提案）
 
 [新版四款光效与通知接力](https://catcarrot26.github.io/Glint/demo/relay.html) · [原有 16 款光效](https://catcarrot26.github.io/Glint/demo/)
 
@@ -103,7 +103,7 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 
 ## 动图演示
 
-| 涟漪 / 柔光 | 精选 | 极昼地平线、彗星绕行、日食钻戒、月牙掠影 | [交互预览](https://catcarrot26.github.io/Glint/demo/relay.html) |
+| 涟漪 / 柔光 | 精选 | 极昼地平线、彗星绕行、日食钻戒、月牙掠影、极光掠岸、晨光初照、静湖倒映、双侧归光、月湾托光、掠岸薄雾、掠岸柔纱、掠岸漫光、起伏薄雾、起伏柔纱、起伏漫光 | [交互预览](https://catcarrot26.github.io/Glint/demo/relay.html) |
 | 涟漪 · 其余四款 |
 | --- | --- |
 | ![涟漪柔光](docs/glint-showcase.gif) | ![涟漪全套](docs/glint-ripple-demos.gif) |
@@ -119,8 +119,8 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 
 ## 下载
 
-- **最新版**：[Releases · 微光 Glint](https://github.com/CatCarrot26/Glint/releases/latest) → 下载 `Glint-1.6.4.apk`
-- 直链：<https://github.com/CatCarrot26/Glint/releases/latest/download/Glint-1.6.4.apk>
+- **最新版**：[Releases · 微光 Glint](https://github.com/CatCarrot26/Glint/releases/latest) → 下载 `Glint-1.6.6.apk`
+- 直链：<https://github.com/CatCarrot26/Glint/releases/latest/download/Glint-1.6.6.apk>
 
 ## 安装与使用
 
@@ -130,7 +130,7 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
    - **息屏与锁屏编辑**（`com.miui.aod`）
 3. 首次启用，或改动「桌面与锁屏 / 锁屏布局」开关后，**重启手机**生效。
 4. 系统「设置 → 个性化 → 息屏与锁屏 → 息屏通知光效」中选择 **微光**（原蓝光位置）。
-5. 打开 **微光** App，实时预览并切换 20 款光效、3 档色彩、7 种图标风格与 7 种落位。
+5. 打开 **微光** App，实时预览并切换 31 款光效、3 档色彩、7 种图标风格与 7 种落位。
 
 > 仅适配澎湃 OS 的 MIUI/HyperOS `com.miui.aod` 与 `com.android.systemui`，其余机型/系统大概率无效。
 

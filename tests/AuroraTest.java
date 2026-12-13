@@ -11,8 +11,18 @@ public class AuroraTest {
                 assert Settings.categoryOf(id) == i;
             }
         }
-        assert ids.stream().filter(id -> id.startsWith("aurora_")).count() == 5;
-        for (String key : new String[]{"shore","morning","lake","merge","bay"}) {
+        assert ids.size() == 31;
+        for (int step = -100; step <= 100; step++) {
+            float d = step / 100f;
+            for (int x = -216; x <= 216; x += 3) {
+                double original = 27*Math.sin(.106*x-3*d)+13*Math.cos(.23*x-d);
+                assert Math.abs(Mist.lift(x,d,"aurora_wave_mist")-original) < .00001;
+                assert Math.abs(Mist.lift(x,d,"aurora_wave_silk")) <= 60.21;
+                assert Math.abs(Mist.lift(x,d,"aurora_wave_haze")) <= 43;
+            }
+        }
+        assert ids.stream().filter(id -> id.startsWith("aurora_")).count() == 11;
+        for (String key : new String[]{"shore","morning","lake","merge","bay","mist","silk","haze","wave_mist","wave_silk","wave_haze"}) {
             assert ids.contains("aurora_" + key);
         }
     }
