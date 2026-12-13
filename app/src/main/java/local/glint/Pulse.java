@@ -29,6 +29,8 @@ final class Pulse {
     private final SharedPreferences prefs;
     private final PulseRenderer renderer = new PulseRenderer();
     private final CenterIcon centerIcon;
+    private final WeakHashMap<Object,Long> times = new WeakHashMap<>();
+    private final WeakHashMap<Object,String> modes = new WeakHashMap<>();
 
     private WeakReference<Object> activeDoze = new WeakReference<>(null);
     private volatile boolean boosting, internalBrightness;
@@ -77,7 +79,9 @@ final class Pulse {
 
         module.protect(constructor, chain -> {
             Object result = chain.proceed();
-            if (shader.get(chain.getThisObject()) instanceof Drawable image) {
+            times.put(chain.getThisObject(),Timing.duration(prefs));
+            modes.put(chain.getThisObject(),Timing.night(prefs));
+            if (prefs.getBoolean(Settings.PULSE,true)&&shader.get(chain.getThisObject()) instanceof Drawable image) {
                 image.mutate().setColorFilter(WHITE);
             }
             return result;
@@ -94,12 +98,15 @@ final class Pulse {
                 start = now;
             }
             long elapsed = now - start;
-            if (elapsed >= 8_000_000_000L) {
+            long total=times.getOrDefault(chain.getThisObject(),8000L)*1000000L;
+            String mode=modes.get(chain.getThisObject());
+            renderer.intensity="dim".equals(mode)?.28f:"ring".equals(mode)?0f:1f;
+            if(elapsed>=total||"ring".equals(mode)&&elapsed>100000000L) {
                 // Let the ROM release its draw lock and invoke the end / repeat callback.
-                return chain.proceed(new Object[]{chain.getArg(0), now - 3_200_000_000L});
+                return chain.proceed(new Object[]{chain.getArg(0), start + 4_801_000_000L});
             }
             if (chain.getArg(0) instanceof Canvas canvas) {
-                double progress = Math.max(0.0, Math.min(1.0, elapsed * 1e-9 / 8.0));
+                double progress = Math.max(0.0, Math.min(1.0, elapsed / (double)total));
                 String lightStyle = prefs.getString(Settings.LIGHT_STYLE, Settings.LIGHT_POND);
                 String colorMode = prefs.getString(Settings.COLOR_MODE, Settings.COLOR_TINTED);
                 String iconPos = prefs.getString(Settings.ICON_POS, Settings.POS_GOLDEN);
@@ -109,14 +116,14 @@ final class Pulse {
                 int camROff = prefs.getInt(Settings.CAM_R_OFFSET, 0);
                 PulseRenderer.Metrics metrics = PulseRenderer.resolveMetrics(
                         host, canvas.getWidth(), canvas.getHeight(), camYOff, camROff);
-                renderer.drawLight(canvas, metrics, lightStyle, colorMode, accent, iconPos, progress);
+                if(!"ring".equals(mode))renderer.drawLight(canvas, metrics, lightStyle, colorMode, accent, iconPos, progress);
             }
             return true;
         });
 
         module.protect(duration, chain -> {
             if (blue.isInstance(chain.getThisObject()) && prefs.getBoolean(Settings.PULSE, true)) {
-                return 8000L;
+                return times.getOrDefault(chain.getThisObject(),8000L);
             }
             return chain.proceed();
         });
@@ -159,7 +166,7 @@ final class Pulse {
         });
         module.protect(animationView.getDeclaredMethod("startAnimation"), chain -> {
             Object result = chain.proceed();
-            if (!prefs.getBoolean(Settings.AOD_BOOST, true)) return result;
+            if (!"normal".equals(Timing.night(prefs))||!prefs.getBoolean(Settings.AOD_BOOST, true)) return result;
             if (!prefs.getBoolean(Settings.PULSE, true) && !prefs.getBoolean(Settings.ICON, true)) return result;
             if (!blue.isInstance(drawerField.get(chain.getThisObject()))) return result;
             Object doze = activeDoze.get();

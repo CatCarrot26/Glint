@@ -21,6 +21,87 @@ import java.util.List;
 
 /** Shared OLED rendering engine for AOD notifications, MIUI preview, and Glint live preview. */
 final class PulseRenderer {
+    int[] counts=new int[0];
+    String layout="sat",badges="number";
+    private final Paint badgePaint=new Paint(3), beam=new Paint(3);
+    private final RectF area=new RectF();
+    private void badge(Canvas c,int i,float x,float y,float size,double a){
+        if(i>=counts.length||counts[i]==0||"off".equals(badges)||i>0&&"main".equals(badges))return;
+        int number=counts[i];
+        boolean dot=number<0||"dot".equals(badges);
+        float h=size*(dot?.22f:i>0?.48f:.366f),w=!dot&&number>99?1.49f*h:h;
+        x+=.42f*size-(w-h)*.4f;y-=.42f*size;
+        area.set(x-w/2,y-h/2,x+w/2,y+h/2);
+        badgePaint.setColor(withAlpha(0xff3326,a));
+        c.drawRoundRect(area,h/2,h/2,badgePaint);
+        if(dot)return;
+        badgePaint.setColor(withAlpha(0xffffff,a));badgePaint.setTextSize(h*.59f);
+        badgePaint.setTextAlign(Paint.Align.CENTER);
+        c.drawText(number>99?"99+":Integer.toString(number),x,y-(badgePaint.ascent()+badgePaint.descent())/2,badgePaint);
+    }
+    private final Paint sunPaint=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    private int sunColor,sunCore;
+    private void drawSun(Canvas c,float x,float y,int core,int halo,double a){
+        if(sunPaint.getShader()==null||sunColor!=halo||sunCore!=core){
+            sunColor=halo;sunCore=core;
+            sunPaint.setShader(new RadialGradient(0,0,54,
+                new int[]{core|0xff000000,core|0xf8000000,(halo&0xffffff)|0x88000000,
+                (halo&0xffffff)|0x30000000,halo&0xffffff},
+                new float[]{0,.058f,.17f,.47f,1},Shader.TileMode.CLAMP));
+        }
+        sunPaint.setAlpha((int)Math.round(255*intensity*a));
+        c.save();c.translate(x,y);c.drawCircle(0,0,54,sunPaint);c.restore();
+    }
+    private void selected(Canvas c,Metrics m,String style,float cy,double p,double a,int core,int mid,int halo){
+        float u=m.w/360f,q=(float)(p*(1.42-.42*p)),r=96+19*q;
+        c.save();c.translate(m.w/2,cy+29*u);c.scale(u,u);
+        float x=0,y=0;
+        beam.setStyle(Paint.Style.STROKE);beam.setStrokeCap(Paint.Cap.ROUND);
+        if("dawn".equals(style)){
+            q=(float)Dawn.travel(p);
+            float h=111-42*q;x=q*236-118;
+            y=h+580-(float)Math.sqrt(580*580-x*x);
+            area.set(-580,h,580,h+1160);
+            for(int j=5;j>=1;j--){
+                beam.setColor(withAlpha(j==1?core:halo,a*(j==1?1:.24/j)));
+                beam.setStrokeWidth(j==1?1.85f:j*j*2);c.drawArc(area,250,40,false,beam);
+            }
+        }else if("comet".equals(style)){
+            c.rotate(-26);area.set(-145,-83,145,83);
+            beam.setStrokeWidth(1);beam.setColor(withAlpha(mid,.22*a));c.drawOval(area,beam);
+            float angle=-198+348*q;
+            for(int j=0;j<32;j++){
+                float k=1-j/32f;beam.setColor(withAlpha(mid,k*k*a));beam.setStrokeWidth(.6f+2*k);
+                c.drawArc(area,angle-j*4,-4.2f,false,beam);
+            }
+            x=145*(float)Math.cos(Math.toRadians(angle));y=83*(float)Math.sin(Math.toRadians(angle));
+        }else{
+            boolean moon="crescent".equals(style);
+            float angle=-171+192*q;
+            area.set(-r,-r,r,r);
+            if(!moon){
+                beam.setColor(withAlpha(mid,.74*a));beam.setStrokeWidth(1.5f);c.drawOval(area,beam);
+            }
+            for(int j=0;j<11;j++){
+                float span=moon?(1-j*.083f)*(164-51*q):j*9+12;
+                beam.setColor(withAlpha(j<3?core:mid,a*(moon?.27:.14)));beam.setStrokeWidth(moon?2+j*.9f:2+j*.43f);
+                c.drawArc(area,angle-span/2,span,false,beam);
+            }
+            x=r*(float)Math.cos(Math.toRadians(angle));y=r*(float)Math.sin(Math.toRadians(angle));
+            if(moon){c.restore();return;}
+        }
+        if("dawn".equals(style)){
+            drawSun(c,x,y,core,halo,a);
+            c.restore();return;
+        }
+        beam.setStyle(Paint.Style.FILL);
+        for(int j=14;j>0;j--){
+            beam.setColor(withAlpha(j<=2?core:halo,a*(j<=2?.94:.5/j)));
+            c.drawCircle(x,y,2.4f*j,beam);
+        }
+        beam.setColor(withAlpha(core,.7*a));c.drawOval(x-24,y-1,x+24,y+1,beam);
+        c.restore();
+    }
     static final int DEFAULT_ACCENT = 0xFFEAF2FF;
     private static final int MAX_ICON_ALPHA = 235;
     private static final ColorMatrixColorFilter MONO_WHITE = new ColorMatrixColorFilter(new float[]{
@@ -139,6 +220,7 @@ final class PulseRenderer {
     }
 
     static float iconCenterY(Metrics m, String pos, float baseSize) {
+        if ("20".equals(pos)||"33".equals(pos)||"62".equals(pos)||"75".equals(pos))return m.h*Integer.parseInt(pos)/100f;
         if (Settings.POS_CUTOUT.equals(pos)) {
             return m.cutoutBottom + baseSize * 1.15f;
         }
@@ -244,8 +326,9 @@ final class PulseRenderer {
         return Color.rgb(r, g, b);
     }
 
-    private static int withAlpha(int rgb, double a) {
-        int alpha = (int) Math.round(255.0 * clamp01(a));
+    float intensity=1;
+    private int withAlpha(int rgb, double a) {
+        int alpha = (int) Math.round(255.0 * intensity * clamp01(a));
         return (alpha << 24) | (rgb & 0x00FFFFFF);
     }
 
@@ -258,13 +341,14 @@ final class PulseRenderer {
         int halo = mixColor(0xE1EAFA, accentColor, Math.min(1f, mix * 1.15f));
 
         double width = pulseWidth(p);
-        double bright = pulseBright(p);
+        double bright = "dawn".equals(lightStyle)?Dawn.light(p):pulseBright(p);
         float baseSize = iconBaseSize(m);
         float iconCx = m.w * 0.5f;
         float iconCy = iconCenterY(m, iconPos, baseSize);
 
         String style = Settings.normalizeLight(lightStyle);
         switch (style) {
+            case "dawn","comet","eclipse","crescent" -> selected(canvas,m,style,iconCy,p,bright,core,mid,halo);
             case Settings.LIGHT_DUAL_DROP -> drawDualDrop(canvas, m, iconCx, iconCy, p, bright, core, mid, halo);
             case Settings.LIGHT_SILK_ELLIPSE -> drawSilkEllipse(canvas, m, iconCx, iconCy, p, width, bright, core, mid, halo);
             case Settings.LIGHT_ACOUSTIC_MIST -> drawAcousticMist(canvas, m, iconCx, iconCy, p, bright, core, mid, halo);
@@ -830,10 +914,11 @@ final class PulseRenderer {
             double beat2 = p > 0.34 ? Math.sin(Math.min(1.0, (p - 0.34) / 0.30) * Math.PI) * 0.25 : 0.0;
             alphaFactor = Math.min(1.0, pulseBright(p) + beat2 * (1.0 - p));
         } else {
-            alphaFactor = pulseBright(p);
+            alphaFactor = "dawn".equals(lightStyle)?Dawn.light(p):pulseBright(p);
         }
         if (alphaFactor <= 0.005) return;
 
+        alphaFactor*=intensity;
         int totalCount = multiEnabled ? icons.size() : 1;
         float baseSize = iconBaseSize(m);
         float cx = m.w * 0.5f;
@@ -845,6 +930,7 @@ final class PulseRenderer {
         drawSingleIcon(canvas, icons.get(0), primaryAccent, cx, primaryY, baseSize * primaryScale,
                 alphaFactor, style, iconP, false);
 
+        badge(canvas,0,cx,primaryY,baseSize*primaryScale,alphaFactor);
         if (totalCount <= 1) return;
 
         int secondaryTotal = totalCount - 1;
@@ -853,30 +939,30 @@ final class PulseRenderer {
         int slotCount = visibleIcons + (overflow > 0 ? 1 : 0);
 
         float[] sizeTable = {0f, 0.50f, 0.47f, 0.44f, 0.41f};
-        float[] gapTable = {0f, 0f, 0.42f, 0.34f, 0.26f};
+        float[] gapTable = {0f, 0f, 0.54f, 0.47f, 0.40f};
         float miniS = baseSize * sizeTable[slotCount];
         float gap = miniS * gapTable[slotCount];
         float rowW = slotCount * miniS + (slotCount - 1) * gap;
         float startX = cx - rowW * 0.5f + miniS * 0.5f;
-        float baseRowY = primaryY + baseSize * 0.92f;
+        float baseRowY = primaryY + baseSize * 1.17f;
 
         for (int i = 0; i < slotCount; i++) {
-            double delay = 0.05 + i * 0.035;
-            double enter = iconP < delay ? 0.0 : Math.min(1.0, (iconP - delay) / 0.18);
-            double ease = 1.0 - Math.pow(1.0 - enter, 3.0);
-            double slotAlpha = alphaFactor * 0.62 * ease;
-            if (slotAlpha <= 0.005) continue;
-
             float mx = startX + i * (miniS + gap);
             float normPos = slotCount > 1 ? ((i / (float) (slotCount - 1)) * 2f - 1f) : 0f;
             float arcDrop = slotCount >= 3 ? (normPos * normPos * miniS * 0.16f) : 0f;
-            float my = baseRowY + arcDrop + (float) ((1.0 - ease) * miniS * 0.35);
+            float my = baseRowY + arcDrop;
 
+            if("sat".equals(layout)){
+                double angle=normPos*(slotCount==2?.44:1.04)+(p-.5)*.26;
+                mx=cx+baseSize*1.24f*(float)Math.sin(angle);
+                my=primaryY+baseSize*(.25f+1.17f*(float)Math.cos(angle));
+            }else if("flat".equals(layout))my-=arcDrop;
             if (overflow > 0 && i == slotCount - 1) {
-                drawOverflowPill(canvas, mx, my, miniS, overflow, slotAlpha / 0.62);
+                drawOverflowPill(canvas, mx, my, miniS, overflow, alphaFactor);
             } else {
                 drawSingleIcon(canvas, icons.get(i + 1), DEFAULT_ACCENT, mx, my, miniS,
-                        slotAlpha, style, iconP, true);
+                        alphaFactor, style, iconP, true);
+                badge(canvas,i+1,mx,my,miniS,alphaFactor);
             }
         }
     }
@@ -886,7 +972,7 @@ final class PulseRenderer {
         if (drawable == null || alphaFactor <= 0.005) return;
         float scale = 1f;
         float offsetY = 0f;
-        if (!secondary && (Settings.ICON_CRYSTAL.equals(style) || Settings.ICON_CHROMA.equals(style))) {
+        if (Settings.ICON_CRYSTAL.equals(style) || Settings.ICON_CHROMA.equals(style)) {
             double lift = p < 0.3
                     ? (1.0 - Math.pow(1.0 - p / 0.3, 3.0))
                     : (1.0 - 0.32 * ((p - 0.3) / 0.7));
@@ -897,7 +983,7 @@ final class PulseRenderer {
         float drawY = cy + offsetY;
         float s = size * scale;
         float half = s * 0.5f;
-        float corner = s * 0.24f;
+        float corner = "planet".equals(style)?half:s * 0.24f;
 
         if (!secondary) {
             if (Settings.ICON_CRYSTAL.equals(style)) {
@@ -952,7 +1038,17 @@ final class PulseRenderer {
         drawable.setAlpha(drawAlpha);
         drawable.setBounds(Math.round(cx - half), Math.round(drawY - half),
                 Math.round(cx + half), Math.round(drawY + half));
-        drawable.draw(canvas);
+        if("mark".equals(style)&&drawable instanceof android.graphics.drawable.AdaptiveIconDrawable adaptive&&adaptive.getForeground()!=null){
+            Drawable fg=adaptive.getForeground();int old=fg.getAlpha();fg.setAlpha(drawAlpha);fg.draw(canvas);fg.setAlpha(old);
+        }else drawable.draw(canvas);
+        if("rim".equals(style)||"planet".equals(style)){
+            beam.setStyle(Paint.Style.STROKE);beam.setStrokeWidth(s*.052f);
+            beam.setColor(withAlpha(0xffffff,.64*alphaFactor));
+            canvas.drawRoundRect(rectF,corner,corner,beam);
+            float xx=cx+half*(float)Math.cos(p*4-3),yy=drawY+half*(float)Math.sin(p*4-3);
+            beam.setStyle(Paint.Style.FILL);
+            for(int j=1;j<=7;j++){beam.setColor(withAlpha(0xffffff,alphaFactor*.07));canvas.drawCircle(xx,yy,s*j*.054f,beam);}
+        }
         drawable.clearColorFilter();
         canvas.restore();
 

@@ -21,6 +21,15 @@ final class CenterIcon {
     private static final long DEFAULT_DURATION_NS = 8_000_000_000L;
 
     private final SharedPreferences prefs;
+    private final Delivery delivery;
+    void cluster(View v,List<Drawable.ConstantState> states,int[] counts,boolean initial){
+        renderer.counts=counts;
+        if(initial){display(v,states);return;}
+        if(host.get()!=v)return;
+        var list=new ArrayList<Drawable>();
+        for(var st:states)list.add(st.newDrawable(v.getResources()).mutate());
+        attached=list;
+    }
     private final PulseRenderer renderer;
 
     private WeakReference<View> host = new WeakReference<>(null);
@@ -40,7 +49,7 @@ final class CenterIcon {
 
     CenterIcon(SharedPreferences prefs, PulseRenderer renderer) {
         this.prefs = prefs;
-        this.renderer = renderer;
+        this.renderer = renderer;delivery=new Delivery(prefs,this);
     }
 
     int currentAccent() {
@@ -100,6 +109,7 @@ final class CenterIcon {
         postTime = field(data, "mPostTime");
         foreground = field(data, "mIsForegroundService");
 
+        module.attempt("通知接力",()->delivery.install(module,loader));
         module.protect(aod.getDeclaredMethod("showAnimate", String.class), chain -> {
             Object result = chain.proceed();
             Object owner = chain.getThisObject();
@@ -110,6 +120,8 @@ final class CenterIcon {
             pendingPkg = null;
 
             if (!(viewField.get(owner) instanceof View view) || !running.getBoolean(view)) return result;
+            if(delivery.begin(owner,view))return result;
+            renderer.counts=new int[0];
             String source = (String) chain.getArg(0);
             boolean useFresh = fresh != null && (SystemClock.elapsedRealtime() - freshAt <= 1500);
             List<Drawable.ConstantState> states = collectCluster(
@@ -280,6 +292,7 @@ final class CenterIcon {
         String iconStyle = prefs.getString(Settings.ICON_STYLE, Settings.ICON_CRYSTAL);
         String lightStyle = prefs.getString(Settings.LIGHT_STYLE, Settings.LIGHT_POND);
         String iconPos = prefs.getString(Settings.ICON_POS, Settings.POS_GOLDEN);
+        renderer.layout=prefs.getString("layout","sat");renderer.badges=prefs.getString("badges","number");
         renderer.drawIconCluster(canvas, metrics, icons, primaryAccent, multi, iconStyle, lightStyle, iconPos, progress);
     }
 }

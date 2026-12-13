@@ -35,7 +35,7 @@ import io.github.libxposed.service.XposedService;
 import io.github.libxposed.service.XposedServiceHelper;
 
 public final class SettingsActivity extends Activity {
-    private static final String VERSION = "1.5.0";
+    private static final String VERSION = "1.6.4";
     private static final String DISCONNECTED = "等待 Xposed 框架连接。请在管理器中启用模块并勾选系统界面、息屏与锁屏编辑。";
     private static final String SAVED_LIVE = "已保存 · 息屏光效与图标样式即时生效";
     private static final String SAVED_REBOOT = "改动已保存 · 桌面与锁屏开关需重启生效";
@@ -151,7 +151,7 @@ public final class SettingsActivity extends Activity {
                 Settings.POS_IDS, Settings.POS_NAMES, 3);
 
         addDivider(pulseCard);
-        row(pulseCard, "息屏微光动画", "启用 8 秒定制光效（选定样式即时生效）", Settings.PULSE, true);
+        row(pulseCard, "息屏微光动画", "启用定制光效（选定样式即时生效）", Settings.PULSE, true);
         row(pulseCard, "通知应用图标", "动画期间同步淡入淡出显示来源图标", Settings.ICON, true);
         row(pulseCard, "多通知自适应聚合", "1 条单显，2–5 条微弧托盘，6+ 条收敛 +N", Settings.MULTI_ICON, true);
         row(pulseCard, "息屏动画提亮", "播放通知动画时临时切到高档息屏亮度", Settings.AOD_BOOST, true);
@@ -168,6 +168,46 @@ public final class SettingsActivity extends Activity {
         });
         pulseCard.addView(sysPreview);
 
+        var relay=group(content,"通知接力与未读角标");
+        control(relay,"主动画","period",30,90,80);
+        control(relay,"同应用额外等待","extra",0,60,4);
+        intervalLabel=text("",13,muted);
+        intervalLabel.setPadding(dp(16),0,dp(16),dp(8));
+        relay.addView(intervalLabel);updateInterval();
+        choice(relay,"息屏角标 · 无消息数时显示有效通知条数","badges","number main dot off","全部数字 仅主图标 红点 关闭",2);
+        choice(relay,"副图标排布","layout","sat arc flat","卫星弧 浅弧 水平",3);
+        var ringCard=group(content,"前摄呼吸灯 · 实验功能");
+        choice(ringCard,"保留通知显示，长时间使用会增加耗电","ring","white follow off","柔白 跟随应用 关闭",3);
+        ringCard.addView(new View(this){
+            final Halo sample=new Halo();
+            int lastColor;
+            { setBackgroundColor(Color.BLACK); }
+            @Override protected void onDraw(Canvas c){
+                String type=stringValues.getOrDefault("ring","white");
+                if(!"off".equals(type)){
+                    int color="follow".equals(type)?previewView.samplePool[previewAppIndex].accentColor:0xffe4eeff;
+                    int x=getWidth()/2,y=getHeight()/2;
+                    if(x!=sample.getBounds().centerX()||lastColor!=color){
+                        lastColor=color;
+                        sample.setBounds(0,0,x*2,y*2);
+                        sample.configure(dp(25),color);
+                    }
+                    long length=bars.get("breath").getProgress()*100L;
+                    long period=length+bars.get("gap").getProgress()*500L;
+                    double f=(SystemClock.elapsedRealtime()%period)/(double)length;
+                    sample.setAlpha(Halo.brightness(f,false));sample.draw(c);
+                }
+                postInvalidateDelayed(50);
+            }
+        },new LinearLayout.LayoutParams(-1,dp(132)));
+        control(ringCard,"呼吸时长","breath",10,80,40);
+        control(ringCard,"两次呼吸间隔","gap",0,120,0);
+        control(ringCard,"提醒上限","limit",0,1800,0);
+
+        var nightCard=group(content,"夜间策略");
+        choice(nightCard,"起止相同则不启用","night","normal dim ring off","正常 减亮 仅呼吸灯 完全关闭",2);
+        control(nightCard,"从","from",0,1439,1380);
+        control(nightCard,"到","to",0,1439,420);
         // === Section 2: Desktop & Lockscreen ===
         var colors = group(content, "桌面与锁屏");
         row(colors, "固定白色状态栏", "桌面和锁屏使用白色图标与文字", Settings.STATUS, false);
@@ -229,7 +269,7 @@ public final class SettingsActivity extends Activity {
         });
         side.addView(appGrid);
 
-        var countLabel = text("模拟未读数量", 12, muted);
+        var countLabel = text("模拟应用数量", 12, muted);
         countLabel.setPadding(0, dp(10), 0, dp(5));
         side.addView(countLabel);
 
@@ -242,7 +282,7 @@ public final class SettingsActivity extends Activity {
         });
         side.addView(countGrid);
 
-        var replay = text("重播 8 秒动效", 12, accent);
+        var replay = text("重播动效", 12, accent);
         replay.setGravity(Gravity.CENTER);
         replay.setPadding(dp(10), dp(7), dp(10), dp(7));
         var replayBg = round(chipBg, 10);
@@ -273,7 +313,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private void addCategorizedLightSection(LinearLayout card) {
-        var title = text("提醒光效（16 款 · 全部支持色彩跟随）", 13, muted);
+        var title = text("提醒光效（20 款 · 全部支持色彩跟随）", 13, muted);
         title.setPadding(dp(16), dp(12), dp(16), dp(7));
         card.addView(title);
 
@@ -370,7 +410,7 @@ public final class SettingsActivity extends Activity {
         }));
 
         camRReadout = text("半径 0px", 12, ink);
-        inner.addView(nudgeRow("星环半径", camRReadout, -1, 1, delta -> {
+        inner.addView(nudgeRow("孔位半径", camRReadout, -1, 1, delta -> {
             camROffset = Math.max(-20, Math.min(20, camROffset + delta));
             syncCutoutCalibration();
             saveInt(Settings.CAM_R_OFFSET, camROffset);
@@ -622,6 +662,47 @@ public final class SettingsActivity extends Activity {
         if (activity != null) activity.runOnUiThread(activity::refresh);
     }
 
+    private final Map<String,android.widget.SeekBar> bars=new LinkedHashMap<>();
+    private final Map<String,Integer> defaultNumbers=new LinkedHashMap<>();
+    private final Map<String,String> defaultChoices=new LinkedHashMap<>();
+    private void choice(LinearLayout card,String title,String key,String ids,String labels,int cols){
+        String[] values=ids.split(" ");
+        defaultChoices.put(key,values[0]);
+        addChipSection(card,title,key,values,labels.split(" "),cols);
+    }
+    private TextView intervalLabel;
+    private void updateInterval(){
+        if(intervalLabel!=null&&bars.containsKey("extra")&&bars.containsKey("period")){
+            float seconds=bars.get("period").getProgress()/10f;
+            intervalLabel.setText("同应用间隔 "+(seconds+bars.get("extra").getProgress())+" 秒 · 推荐额外 4 秒，其他应用无额外等待");
+        }
+    }
+    private void control(LinearLayout card,String label,String key,int min,int max,int value){
+        var title=text("",13,muted);
+        title.setPadding(dp(16),dp(12),dp(16),0);
+        card.addView(title);
+        var bar=new android.widget.SeekBar(this);
+        bars.put(key,bar);defaultNumbers.put(key,value);
+        bar.setMin(min);bar.setMax(max);
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(android.widget.SeekBar b,int v,boolean user){
+                String str=switch(key){
+                    case "period" -> v/10f+" 秒";
+                    case "extra" -> v+" 秒";
+                    case "gap" -> v/2f+" 秒";
+                    case "breath" -> v/10f+" 秒";
+                    case "from","to" -> String.format(java.util.Locale.ROOT,"%02d:%02d",v/60,v%60);
+                    default -> v==0?"直至清除":Math.max(5,v)+" 秒";
+                };
+                title.setText(label+"    "+str);updateInterval();
+                if(user&&!b.isPressed())saveInt(key,v);
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar b){}
+            public void onStopTrackingTouch(android.widget.SeekBar b){saveInt(key,b.getProgress());previewView.restart();}
+        });
+        bar.setProgress(value);if(title.length()==0)title.setText(label+("limit".equals(key)?"    直至清除":"    0 秒"));
+        card.addView(bar,new LinearLayout.LayoutParams(-1,dp(40)));
+    }
     private void refresh() {
         XposedService current = service;
         preferences = null;
@@ -648,6 +729,8 @@ public final class SettingsActivity extends Activity {
             stringValues.put(Settings.ICON_POS, remote.getString(Settings.ICON_POS, Settings.POS_GOLDEN));
             camYOffset = remote.getInt(Settings.CAM_Y_OFFSET, 0);
             camROffset = remote.getInt(Settings.CAM_R_OFFSET, 0);
+            for(var e:bars.entrySet())e.getValue().setProgress(remote.getInt(e.getKey(),defaultNumbers.get(e.getKey())));
+            for(var e:defaultChoices.entrySet())stringValues.put(e.getKey(),remote.getString(e.getKey(),e.getValue()));
             activeCategory = Settings.categoryOf(light);
             syncChoiceChips();
 
@@ -711,6 +794,7 @@ public final class SettingsActivity extends Activity {
 
     // === Built-in Live OLED Preview View powered by PulseRenderer ===
     private final class PreviewView extends View {
+        private final int[] previewBadges={11,2,3,1,5};
         private final PulseRenderer renderer = new PulseRenderer();
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path screenClip = new Path();
@@ -750,9 +834,9 @@ public final class SettingsActivity extends Activity {
             // Pure OLED black
             canvas.drawColor(Color.BLACK);
 
-            // 1.5x preview speed (~5.3s loop) so user sees full evolution briskly
-            long elapsed = (SystemClock.uptimeMillis() - startMs) % 5333L;
-            double progress = elapsed / 5333.0;
+            long period=bars.containsKey("period")?bars.get("period").getProgress()*100L:8000L;
+            long elapsed = (SystemClock.uptimeMillis() - startMs) % period;
+            double progress = elapsed / (double)period;
 
             String lightStyle = stringValues.getOrDefault(Settings.LIGHT_STYLE, Settings.LIGHT_POND);
             String colorMode = stringValues.getOrDefault(Settings.COLOR_MODE, Settings.COLOR_TINTED);
@@ -775,6 +859,9 @@ public final class SettingsActivity extends Activity {
                 for (int i = 0; i < samplePool.length && cluster.size() < previewCount; i++) {
                     if (i != previewAppIndex) cluster.add(samplePool[i]);
                 }
+                renderer.counts=previewBadges;
+                renderer.layout=stringValues.getOrDefault("layout","sat");
+                renderer.badges=stringValues.getOrDefault("badges","number");
                 renderer.drawIconCluster(canvas, m, cluster, accentColor, multi,
                         iconStyle, lightStyle, iconPos, progress);
             }
