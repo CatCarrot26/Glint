@@ -122,6 +122,20 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 - **最新版**：[Releases · 微光 Glint](https://github.com/CatCarrot26/Glint/releases/latest) → 下载 `Glint-1.6.6.apk`
 - 直链：<https://github.com/CatCarrot26/Glint/releases/latest/download/Glint-1.6.6.apk>
 
+## 1.7.0 设置分栏
+
+| 分栏 | 内容 |
+| --- | --- |
+| 息屏 | 光效预览、应用图标、角标和前摄校准 |
+| 通知 | 接力间隔、呼吸灯和夜间策略 |
+| 锁屏 | 状态栏、壁纸组和锁屏布局 |
+| 亮屏 | 系统自动息屏时间、USB 与无线调试常亮、低亮度恢复 |
+| 调试 | 开发者选项、USB 调试、无线调试及系统配对入口 |
+
+亮屏助手的常亮功能默认关闭。先关闭独立助手的两种常亮，再在微光里按需授权。常亮需要悬浮窗权限，低亮度和自动息屏时间需要修改系统设置权限。无线连接检测需要通知使用权，只检查系统通知的来源和编号。常亮模式开启期间会运行前台服务。低亮度恢复以系统设置可写为前提，请在断开连接后再撤销权限。
+
+调试开关由用户点击后请求 Root。开启任一调试会同时打开开发者选项，关闭开发者选项会断开两种调试。无线配对和电脑授权仍需使用系统界面。仅连接可信网络和电脑。
+
 ## 安装与使用
 
 1. 安装上面的 APK（需允许「安装未知来源应用」）。
@@ -178,5 +192,6 @@ HyperOS 的息屏通知动画（`com.miui.aod` 的「蓝光波纹」）多年没
 
 ## 开源许可
 
+- 设置界面使用 [Miuix 0.8.8](https://github.com/compose-miuix-ui/miuix)，遵循 Apache License 2.0。
 - 本项目依赖 [`libxposed`](https://github.com/LibXposed/libxposed) API 102，许可文本见 [`licenses/libxposed-Apache-2.0.txt`](licenses/libxposed-Apache-2.0.txt)。
 - `docs/demo/` 下的 Canvas 复刻代码仅用于预览与文档演示，用于近似演示 APK 的视觉效果。
