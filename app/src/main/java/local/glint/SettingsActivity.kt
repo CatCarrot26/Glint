@@ -36,6 +36,12 @@ class SettingsActivity : ComponentActivity() {
     private var source by mutableIntStateOf(0)
     private var count by mutableIntStateOf(3)
 
+    override fun onStart() {
+        super.onStart()
+        // HyperOS can suppress MY_PACKAGE_REPLACED and listener binding until first launch.
+        AwakeMonitor.recover(this)
+    }
+
     override fun onResume() {
         super.onResume()
         resumed++

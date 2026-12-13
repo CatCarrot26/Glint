@@ -48,14 +48,11 @@ private fun Context.permission(action:String) = open(Intent(action,Uri.parse("pa
             }
         }
         store(on)
-        val service=Intent(ctx,UsbAwakeService::class.java)
-        runCatching {
-            if(UsbAwakeService.hasEnabledMode(ctx)) ctx.startForegroundService(service)
-            else {
-                Watchdog.cancel(ctx)
-                ctx.stopService(service)
-            }
-        }.onFailure { store(!on);ctx.toast("服务无法启动，请检查后台运行权限") }
+        runCatching { AwakeMonitor.recover(ctx) }.onFailure {
+            store(!on)
+            AwakeMonitor.sync(ctx)
+            ctx.toast("无法更新常亮服务，请检查权限")
+        }
         change++
     }
     Group("亮屏助手"){
@@ -74,6 +71,7 @@ private fun Context.permission(action:String) = open(Intent(action,Uri.parse("pa
         SuperSwitch(wifi,{update(1,it)},"无线调试常亮",summary="检测到系统无线调试连接通知时保持亮屏")
         SuperSwitch(dim,{update(2,it)},"低亮度常亮",summary="调试连接结束后恢复原亮度",enabled=usb||wifi||dim)
     }
+    val listening=remember(resumed,change){WirelessDebugListener.bound()}
     val status=when{
         UsbAwakeService.lowBrightnessActive -> "低亮度常亮中"
         UsbAwakeService.keepingScreenOn -> "已连接，常亮中"
@@ -81,8 +79,16 @@ private fun Context.permission(action:String) = open(Intent(action,Uri.parse("pa
         usb||wifi -> "等待调试连接"
         else -> "常亮已关闭"
     }
-    SmallTitle("$status · 使用前请关闭独立亮屏助手的常亮开关，避免亮度冲突")
+    SmallTitle(status)
+    if(wifi && !listening) {
+        SmallTitle("无线监听未连接，请检查通知使用权和自启动")
+        Group("连接恢复"){
+            SuperArrow("重新连接无线监听",onClick={AwakeMonitor.recover(ctx)})
+        }
+    }
     Group("按需授权"){
+        SuperArrow("后台自启动",summary="允许微光在重启和更新后恢复监听",
+            onClick={ctx.open(Intent("miui.intent.action.OP_AUTO_START").setPackage("com.miui.securitycenter"))})
         SuperArrow("修改系统设置",summary=if(write)"已允许" else "用于息屏时间和低亮度恢复",
             onClick={ctx.permission(SystemSettings.ACTION_MANAGE_WRITE_SETTINGS)})
         SuperArrow("显示在其他应用上层",summary=if(overlay)"已允许" else "用于保持亮屏",
@@ -160,5 +166,5 @@ private enum class DebugFlag(val key:String,val label:String,val detail:String){
         SuperArrow("开发者选项与无线配对",onClick={ctx.open(Intent(SystemSettings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))})
         SuperArrow("Wi-Fi",onClick={ctx.open(Intent(SystemSettings.ACTION_WIFI_SETTINGS))})
     }
-    SmallTitle("微光 1.7.0")
+    SmallTitle("微光 1.7.1")
 }
