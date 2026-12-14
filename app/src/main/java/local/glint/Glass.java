@@ -46,7 +46,7 @@ final class Glass {
         var update = manager.getDeclaredMethod("updateColorAndDeep",boolean.class);
         update.setAccessible(true);
         module.protect(update,chain -> {
-            Object current=chain.getThisObject();
+            FeatureMeter.hit(FeatureMeter.GLASS); Object current=chain.getThisObject();
             if (owner.get()!=current) owner=new WeakReference<>(current);
             if (depths.get(current) instanceof Map<?,?> map) {
                 var adjusted=adjust(map);

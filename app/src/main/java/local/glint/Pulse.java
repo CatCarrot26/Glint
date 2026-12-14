@@ -100,8 +100,9 @@ final class Pulse {
             long elapsed = now - start;
             long total=times.getOrDefault(chain.getThisObject(),8000L)*1000000L;
             String mode=modes.get(chain.getThisObject());
-            renderer.intensity="dim".equals(mode)?.28f:"ring".equals(mode)?0f:1f;
-            if(elapsed>=total||"ring".equals(mode)&&elapsed>100000000L) {
+            boolean silent="ring".equals(mode)||"off".equals(mode);
+            renderer.intensity=silent?0f:"dim".equals(mode)?.28f:1f;
+            if(elapsed>=total||silent&&elapsed>100000000L) {
                 // Let the ROM release its draw lock and invoke the end / repeat callback.
                 return chain.proceed(new Object[]{chain.getArg(0), start + 4_801_000_000L});
             }
@@ -116,7 +117,7 @@ final class Pulse {
                 int camROff = prefs.getInt(Settings.CAM_R_OFFSET, 0);
                 PulseRenderer.Metrics metrics = PulseRenderer.resolveMetrics(
                         host, canvas.getWidth(), canvas.getHeight(), camYOff, camROff);
-                if(!"ring".equals(mode))renderer.drawLight(canvas, metrics, lightStyle, colorMode, accent, iconPos, progress);
+                if(!silent){FeatureMeter.hit(FeatureMeter.LIGHT);renderer.drawLight(canvas, metrics, lightStyle, colorMode, accent, iconPos, progress);}
             }
             return true;
         });
@@ -174,7 +175,7 @@ final class Pulse {
             int high = (int) getHigh.invoke(null);
             int current = currentBrightness.getInt(doze);
             if (current > 0 && current != high) savedBrightness = current;
-            boosting = true;
+            FeatureMeter.hit(FeatureMeter.BOOST); boosting = true;
             if (current != high) {
                 internalBrightness = true;
                 try { setBrightness.invoke(doze, high); }

@@ -41,13 +41,13 @@ final class Halo extends Drawable implements Runnable {
             drawLock=power.newWakeLock(128,"Glint:RingFrame");
             drawLock.setReferenceCounted(false);
         }catch(RuntimeException e){android.util.Log.w(TAG,"draw unavailable",e);return;}
-        frames=0;view=v;check=0;v.getOverlay().add(this);run();
+        FeatureMeter.ring(true);frames=0;view=v;check=0;v.getOverlay().add(this);run();
         android.util.Log.i(TAG,"start "+x+","+y+" r="+r+" state="+v.getDisplay().getState());
     }
     void stop(){
         View v=view;view=null;
         if(v!=null){
-            v.removeCallbacks(this);v.getOverlay().remove(this);
+            FeatureMeter.ring(false);v.removeCallbacks(this);v.getOverlay().remove(this);
             try{if(drawLock!=null&&drawLock.isHeld())drawLock.release();}catch(RuntimeException ignored){}
             drawLock=null;
             android.util.Log.i(TAG,"stop frames="+frames+" elapsed="+(SystemClock.elapsedRealtime()-start));
@@ -64,30 +64,29 @@ final class Halo extends Drawable implements Runnable {
                 if(power==null||power.isInteractive()||power.isPowerSaveMode()||"off".equals(mode)
                     ||!prefs.getBoolean(Settings.PULSE,true)||"off".equals(prefs.getString("ring","white"))){stop();return;}
             }
-            long t=elapsed%period;
-            double p=(double)t/breath;
-            int next=brightness(p,"dim".equals(mode));
-            if(next!=alpha||elapsed==0){
+            boolean dim=!"normal".equals(mode);
+            long end=Night.limit(limit,dim);
+            if(elapsed>=end){stop();return;}
+            long cycle=Night.period(period,breath,dim);
+            long t=elapsed%cycle;
+            int next=RingTiming.alpha(t,breath,dim);
+            if(next!=alpha){
                 // Allow a short compositor transaction even when the panel has entered DOZE_SUSPEND.
-                if(view.getDisplay().getState()==Display.STATE_DOZE_SUSPEND&&!drawLock.isHeld())drawLock.acquire(36);
+                if(view.getDisplay().getState()==Display.STATE_DOZE_SUSPEND&&!drawLock.isHeld()){drawLock.acquire(36);FeatureMeter.hit(FeatureMeter.LOCK);}
                 setAlpha(next);
                 view.invalidate(getBounds());
             }
             // Anchor updates to the cycle, avoiding drift from delayed callbacks.
-            long delay=t>=breath?period-t:Math.min(breath-t,50-t%50);
-            view.postDelayed(this,Math.min(limit-elapsed,delay));
+            long delay=RingTiming.delay(t,breath,cycle,dim,next);
+            view.postDelayed(this,Math.min(end-elapsed,delay));
         }catch(RuntimeException ex){stop();}
-    }
-    static int brightness(double p,boolean dim){
-        double f=p>=1?0:p<.4?(1-Math.cos(Math.PI*p/.4))/2:(1+Math.cos(Math.PI*(p-.4)/.6))/2;
-        return (int)(f*(dim?65:235));
     }
     Runnable ended;
     boolean live(){return view!=null;}
     private int alpha;
     @Override public void draw(Canvas c){
         if(alpha==0)return;
-        if(view!=null&&(++frames==1||frames==20))android.util.Log.i(TAG,"draw frame="+frames+" alpha="+alpha+" clip="+c.getClipBounds());
+        FeatureMeter.hit(FeatureMeter.FRAME); if(view!=null&&(++frames==1||frames==20))android.util.Log.i(TAG,"draw frame="+frames+" alpha="+alpha+" clip="+c.getClipBounds());
         paint.setAlpha(alpha);
         c.drawCircle(getBounds().centerX(),getBounds().centerY(),r*1.28f,paint);
     }

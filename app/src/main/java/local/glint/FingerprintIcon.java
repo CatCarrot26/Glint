@@ -23,7 +23,7 @@ final class FingerprintIcon {
             }
             if ((id == icons[0] || id == icons[1] || id == icons[2])
                     && result instanceof Bitmap image && !image.isRecycled()) {
-                if (image.isMutable() && image.hasAlpha()) {
+                FeatureMeter.hit(FeatureMeter.FINGER); if (image.isMutable() && image.hasAlpha()) {
                     image.eraseColor(0);
                 } else {
                     Bitmap blank = Bitmap.createBitmap(image.getWidth(),image.getHeight(),Bitmap.Config.ARGB_8888);

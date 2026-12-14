@@ -44,11 +44,10 @@ private fun glyph(name:String, data:String) =
     }.build()
 
 private val tabs = listOf(
-    "息屏" to glyph("Twilight","M20.6 14.2A9 9 0 0 1 9.8 3.4A9 9 0 1 0 20.6 14.2Z M16.7 2.6V8.8 M13.6 5.7H19.8"),
-    "通知" to glyph("Bell","M5.5 10A6.5 6.5 0 0 1 18.5 10C18.5 15 21 15 20 17Q19.6 18 18 18H6Q4.4 18 4 17C3 15 5.5 15 5.5 10Z M10 21Q12 22.4 14 21 M12 2V3.4"),
+    "微光" to glyph("Twilight","M20.6 14.2A9 9 0 0 1 9.8 3.4A9 9 0 1 0 20.6 14.2Z M16.7 2.6V8.8 M13.6 5.7H19.8"),
     "锁屏" to glyph("Lock","M7 10V7A5 5 0 0 1 17 7V10 M7 10H17Q20 10 20 13V18Q20 21 17 21H7Q4 21 4 18V13Q4 10 7 10Z M12 14V17"),
     "亮屏" to glyph("Light","M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12 M12 2V4 M12 20V22 M2 12H4 M20 12H22 M5 5L6.4 6.4 M17.6 17.6L19 19 M5 19L6.4 17.6 M17.6 6.4L19 5"),
-    "调试" to glyph("Code","M7 6L1.8 12L7 18 M17 6L22.2 12L17 18 M14 4L10 20")
+    "设置" to glyph("Settings","M3 6H7 M11 6H21 M3 12H14 M18 12H21 M3 18H6 M10 18H21 M7 6A2 2 0 1 0 11 6A2 2 0 1 0 7 6 M14 12A2 2 0 1 0 18 12A2 2 0 1 0 14 12 M6 18A2 2 0 1 0 10 18A2 2 0 1 0 6 18")
 )
 private val info = glyph("Info","M21.3 12A9.3 9.3 0 1 1 2.7 12A9.3 9.3 0 1 1 21.3 12 M12 11V16.4 M12 7.5V7.7")
 private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
@@ -56,9 +55,9 @@ private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
 @Composable internal fun GlintPages(online:Boolean,body:@Composable (Int)->Unit) {
     val pager = rememberPagerState { tabs.size }
     val scope = rememberCoroutineScope()
-    var about by rememberSaveable { mutableStateOf(false) }
+    var detail by rememberSaveable { mutableIntStateOf(0) }
     val pages = rememberSaveableStateHolder()
-    BackHandler(about) { about=false }
+    BackHandler(detail!=0) { detail=0 }
     val surface = MiuixTheme.colorScheme.surface
     val scene = rememberGraphicsLayer()
     val frost = rememberGraphicsLayer()
@@ -70,8 +69,10 @@ private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
     val radius = with(density) { 13.dp.toPx() }
     val blur = remember(radius) { BlurEffect(radius,radius,TileMode.Clamp) }
     Scaffold(contentWindowInsets=WindowInsets(0,0,0,0),containerColor=surface) {
-        if(about) {
-            Page("关于",true,{about=false}) { About(online) }
+        if(detail!=0) {
+            Page(when(detail){4->"调试";5->"功耗";else->"关于微光"},true,{detail=0}) {
+                if(detail==6) About(online) else body(detail)
+            }
         } else Box(Modifier.fillMaxSize()) {
             HorizontalPager(state=pager,modifier=Modifier.fillMaxSize().drawWithContent {
                 // Reuse the display list. Blur only the short strip behind the floating bar.
@@ -90,8 +91,16 @@ private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
                     startY=fadeStart,endY=size.height))
             }) { page ->
                 pages.SaveableStateProvider(page) {
-                    Page(if(page==0) "微光" else tabs[page].first,false,{about=true}) {
-                        body(page)
+                    Page(if(page==0) "微光" else tabs[page].first,false,{}) {
+                        if(page==3){
+                            Group("工具"){
+                                SuperArrow("调试",summary="USB 调试与无线配对",onClick={detail=4})
+                                SuperArrow("功耗",summary="整机监视、模块排查与日志导出",onClick={detail=5})
+                            }
+                            Group("微光"){
+                                SuperArrow("关于微光",summary="v${BuildConfig.VERSION_NAME} · "+if(online)"框架已连接" else "框架未连接",onClick={detail=6})
+                            }
+                        }else body(page)
                         Spacer(Modifier.height(bottom+72.dp))
                     }
                 }
@@ -135,16 +144,16 @@ private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
                     drawRoundRect(if(dark) Color.White.copy(.17f) else Color.White.copy(.85f),
                         Offset(x,inset),Size(step,size.height-2*inset),CornerRadius(size.height/2))
                 },contentAlignment=Alignment.Center) {
-                NavigationBar(modifier=Modifier.padding(horizontal=6.dp),color=Color.Transparent,
-                    mode=NavigationBarDisplayMode.IconOnly,showDivider=false,defaultWindowInsetsPadding=false) {
-                    tabs.forEachIndexed { index,(label,icon) ->
-                        val navigate:()->Unit={scope.launch { pager.animateScrollToPage(index) }}
-                        NavigationBarItem(selected=pager.currentPage==index,onClick=navigate,
-                            icon=icon,label=label,modifier=Modifier.semantics(mergeDescendants=true) {
-                                role=Role.Tab
-                                selected=pager.currentPage==index
-                                onClick { navigate(); true }
-                            })
+                Row(Modifier.fillMaxWidth().padding(horizontal=6.dp)){
+                    tabs.forEachIndexed { i,(label,icon) ->
+                        val chosen=pager.currentPage==i
+                        val ink=if(chosen) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        Column(Modifier.weight(1f).height(56.dp).semantics { selected=chosen }
+                            .clickable(role=Role.Tab){scope.launch{pager.animateScrollToPage(i)}},
+                            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                            Icon(icon,null,Modifier.size(24.dp),tint=ink)
+                            Text(label,fontSize=11.sp,lineHeight=14.sp,color=ink)
+                        }
                     }
                 }
             }
@@ -160,10 +169,6 @@ private val back = glyph("Back","M20 12H4 M12 4L4 12L12 20")
         TopAppBar(title=title,scrollBehavior=behavior,navigationIcon={
             if(detail) IconButton(onClick=action,modifier=Modifier.padding(start=12.dp)) {
                 Icon(back,"返回",Modifier.size(24.dp),tint=MiuixTheme.colorScheme.onSurface)
-            }
-        },actions={
-            if(!detail) IconButton(onClick=action,modifier=Modifier.padding(end=12.dp)) {
-                Icon(info,"关于微光",Modifier.size(24.dp),tint=MiuixTheme.colorScheme.onSurface)
             }
         })
     }) { insets ->

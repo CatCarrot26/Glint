@@ -44,6 +44,7 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        AwakeMonitor.recheck()
         resumed++
     }
 
@@ -65,13 +66,13 @@ class SettingsActivity : ComponentActivity() {
             }
             MiuixTheme(colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 GlintPages(online) { page ->
-                    if (page < 3 && !online) SmallTitle("未连接 LSPosed · 仅预览，无法保存")
+                    if (page < 2 && !online) SmallTitle("未连接 LSPosed · 仅预览，无法保存")
                     when (page) {
-                        0 -> Light()
-                        1 -> Notifications()
-                        2 -> Lock()
-                        3 -> AwakePage(resumed)
+                        0 -> { Light(); Notifications() }
+                        1 -> Lock()
+                        2 -> AwakePage(resumed)
                         4 -> DebugPage(resumed)
+                        5 -> PowerPage(resumed)
                     }
                 }
             }
@@ -151,6 +152,12 @@ class SettingsActivity : ComponentActivity() {
                 }
             }
         }
+        Group("夜间策略 · 光效与通知"){
+            Pick("提醒方式","night",arrayOf("normal","dim","ring","off"),arrayOf("正常","减亮","仅呼吸灯","完全关闭"))
+            Range("开始","from",0,1439,1380)
+            Range("结束","to",0,1439,420)
+        }
+        SmallTitle("起止相同则停用。减亮时动画最长 4 秒，仅呼吸灯时跳过主光效。两种模式均关闭提亮，呼吸灯低亮间歇运行，每轮提醒最多 30 秒。完全关闭仅停用微光提醒。")
         Group("息屏通知") {
             Select("系列",Settings.CAT_NAMES.toList(),group){group=it}
             val ids=Settings.CAT_LIGHT_IDS[group]
@@ -199,11 +206,7 @@ class SettingsActivity : ComponentActivity() {
                 SmallTitle("长时间提醒会增加耗电")
             }
         }
-        Group("夜间策略 · 起止相同则停用"){
-            Pick("提醒方式","night",arrayOf("normal","dim","ring","off"),arrayOf("正常","减亮","仅呼吸灯","完全关闭"))
-            Range("开始","from",0,1439,1380)
-            Range("结束","to",0,1439,420)
-        }
+
     }
 
     @Composable private fun Lock(){
@@ -247,9 +250,10 @@ private class RingSample(context:Context): android.view.View(context){
         canvas.clipRect(0,0,width,height)
         canvas.drawColor(android.graphics.Color.BLACK)
         halo.setBounds(0,0,width,height)
-        halo.alpha=Halo.brightness(android.os.SystemClock.elapsedRealtime()%(duration+gap)/duration.toDouble(),false)
+        val t=android.os.SystemClock.elapsedRealtime()%(duration+gap)
+        halo.alpha=RingTiming.alpha(t,duration,false)
         halo.draw(canvas)
         canvas.restore()
-        if(isShown && windowVisibility==VISIBLE && getLocalVisibleRect(bounds))postInvalidateDelayed(50)
+        if(isShown && windowVisibility==VISIBLE && getLocalVisibleRect(bounds))postInvalidateDelayed(RingTiming.delay(t,duration,duration+gap,false,halo.alpha))
     }
 }

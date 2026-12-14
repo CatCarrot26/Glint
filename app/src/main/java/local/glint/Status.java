@@ -93,7 +93,7 @@ final class Status {
     private synchronized void refresh(boolean force) {
         if (queued || (!force && last==scene.forceDesktop(0))) return;
         queued = true;
-        main.post(this::apply);
+        FeatureMeter.hit(FeatureMeter.TINT); main.post(this::apply);
     }
 
     private void apply() {

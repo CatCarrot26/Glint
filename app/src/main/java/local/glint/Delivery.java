@@ -172,7 +172,7 @@ final class Delivery {
         if(!items.containsKey(id)){stop.invoke(target);held=true;((View)root).post(advance);return true;}
         queue.started(id,SystemClock.elapsedRealtime(),Timing.duration(prefs),Timing.value(prefs,"extra",4,0,60)*1000L);
         sync(target,true);
-        log.info("接力开播，待播 "+queue.waiting.size());
+        FeatureMeter.hit(FeatureMeter.RELAY); log.info("接力开播，待播 "+queue.waiting.size());
         return true;
     }
     private void sync(View target,boolean initial){

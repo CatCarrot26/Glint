@@ -28,6 +28,7 @@ public final class LockscreenModule extends XposedModule {
         try {
             var prefs = getRemotePreferences(Settings.GROUP);
             if (system) {
+                attempt("功耗计数", () -> FeatureMeter.install(this));
                 if (prefs.getBoolean(Settings.STATUS, true)) attempt("状态栏", () -> new Status().install(this, loader));
                 if (prefs.getBoolean(Settings.GLASS, true)) attempt("白玻璃", () -> new Glass().install(this, loader));
                 if (prefs.getBoolean(Settings.HIDE_ICON, true)) attempt("指纹图标", () -> FingerprintIcon.install(this, loader));

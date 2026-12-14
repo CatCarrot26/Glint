@@ -77,8 +77,8 @@ final class CenterIcon {
             View view = (View) chain.getThisObject();
             List<Drawable> icons = attached;
             if (!icons.isEmpty() && host.get() == view && chain.getArg(0) instanceof Canvas canvas) {
-                if (prefs.getBoolean(Settings.ICON, true)) {
-                    draw(view, icons, canvas, !system);
+                if (renderer.intensity>0 && prefs.getBoolean(Settings.ICON, true)) {
+                    FeatureMeter.hit(FeatureMeter.ICON); draw(view, icons, canvas, !system);
                 }
             }
             return result;

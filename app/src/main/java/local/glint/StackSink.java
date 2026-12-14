@@ -50,7 +50,7 @@ final class StackSink {
                             ? Boolean.FALSE : chain.proceed());
             try {
                 install(calculate, chain -> {
-                    Boolean previous = calculatingMax.get();
+                    FeatureMeter.hit(FeatureMeter.STACK); Boolean previous = calculatingMax.get();
                     calculatingMax.set(Boolean.TRUE);
                     try {
                         return chain.proceed();
