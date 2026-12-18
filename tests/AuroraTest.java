@@ -11,7 +11,9 @@ public class AuroraTest {
                 assert Settings.categoryOf(id) == i;
             }
         }
-        assert ids.size() == 31;
+        assert ids.size() == 33;
+        assert ids.contains(Settings.FP_RING) && ids.contains(Settings.CAMERA_RING);
+        assert Settings.usesCutout(Settings.CAMERA_RING) && !Settings.usesCutout(Settings.FP_RING);
         for (int step = -100; step <= 100; step++) {
             float d = step / 100f;
             for (int x = -216; x <= 216; x += 3) {

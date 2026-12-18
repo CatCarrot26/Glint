@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 final class PreviewView extends View {
+        int breath=40;
         Map<String,String> stringValues=new LinkedHashMap<>();
         Map<String,Boolean> boolValues=new LinkedHashMap<>();
         int previewAppIndex, previewCount=3, camYOffset, camROffset, duration=80;
@@ -80,7 +81,8 @@ final class PreviewView extends View {
             int accentColor = primary.accentColor;
 
             if (showLight) {
-                renderer.drawLight(canvas, m, lightStyle, colorMode, accentColor, iconPos, progress);
+                renderer.drawNotification(canvas,m,lightStyle,colorMode,accentColor,iconPos,
+                        progress,period,breath*100L,boolValues.getOrDefault("ring_sync",true),stringValues.getOrDefault("light_gain","bright"));
             }
 
             if (showIcon) {

@@ -49,7 +49,7 @@ final class PulseRenderer {
                 (halo&0xffffff)|0x30000000,halo&0xffffff},
                 new float[]{0,.058f,.17f,.47f,1},Shader.TileMode.CLAMP));
         }
-        sunPaint.setAlpha((int)Math.round(255*intensity*a));
+        sunPaint.setAlpha(opacity(a));
         c.save();c.translate(x,y);c.drawCircle(0,0,54,sunPaint);c.restore();
     }
     private static boolean dawnTiming(String style) {
@@ -65,7 +65,7 @@ final class PulseRenderer {
 
     private void glow(Canvas c, float x, float y, float rx, float ry, double angle, double alpha) {
         if (alpha < .002) return;
-        bloom.setAlpha((int)Math.round(255 * intensity * clamp01(alpha)));
+        bloom.setAlpha(opacity(alpha));
         c.save();
         c.translate(x,y);
         c.rotate((float)Math.toDegrees(angle));
@@ -470,7 +470,30 @@ final class PulseRenderer {
         return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
     }
 
+    private final Halo syncedRing = new Halo();
+    static int lightColor(String mode,int accent){
+        return mixColor(0xFFFFFF,accent,colorMix(mode)*.85f);
+    }
+    void drawNotification(Canvas canvas,Metrics m,String style,String mode,int accent,String iconPos,
+                          double progress,long totalMs,long breathMs,boolean syncCamera,String brightness){
+        double gain=intensity<1f || "normal".equals(brightness)?1:("high".equals(brightness)?2.2:1.6);
+        boolean fingerprint=Settings.FP_RING.equals(style);
+        if(!fingerprint && !Settings.CAMERA_RING.equals(style)){
+            lightGain=gain;
+            try { drawLight(canvas,m,style,mode,accent,iconPos,progress); }
+            finally { lightGain=1; }
+            if(!syncCamera)return;
+        }
+        int alpha=RingTiming.syncedAlpha(progress,totalMs,breathMs,intensity<1f);
+        if(alpha==0)return;
+        if(gain>1)alpha=(int)Math.round(255*RingTiming.brighten(alpha/235.0,gain));
+        syncedRing.place(m,fingerprint?"fingerprint":"camera",lightColor(mode,accent));
+        syncedRing.setAlpha(alpha);
+        syncedRing.draw(canvas);
+    }
+
     private static float colorMix(String colorMode) {
+        if ("pastel".equals(colorMode)) return .55f;
         if (Settings.COLOR_WHITE.equals(colorMode)) return 0f;
         if (Settings.COLOR_VIVID.equals(colorMode)) return 0.85f;
         return 0.35f; // tinted default
@@ -485,17 +508,21 @@ final class PulseRenderer {
     }
 
     float intensity=1;
+    private double lightGain=1;
+    private int opacity(double a){
+        return (int)Math.round(255*intensity*RingTiming.brighten(clamp01(a),lightGain));
+    }
     private int withAlpha(int rgb, double a) {
-        int alpha = (int) Math.round(255.0 * intensity * clamp01(a));
+        int alpha = opacity(a);
         return (alpha << 24) | (rgb & 0x00FFFFFF);
     }
 
-    void drawLight(Canvas canvas, Metrics m, String lightStyle, String colorMode,
+    private void drawLight(Canvas canvas, Metrics m, String lightStyle, String colorMode,
                    int accentColor, String iconPos, double p) {
         p = clamp01(p);
         float mix = colorMix(colorMode);
         int core = mixColor(0xFFFFFF, accentColor, mix * 0.36f);
-        int mid = mixColor(0xFFFFFF, accentColor, mix * 0.85f);
+        int mid = lightColor(colorMode,accentColor);
         int halo = mixColor(0xE1EAFA, accentColor, Math.min(1f, mix * 1.15f));
 
         double width = pulseWidth(p);

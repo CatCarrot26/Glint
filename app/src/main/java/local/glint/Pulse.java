@@ -117,7 +117,12 @@ final class Pulse {
                 int camROff = prefs.getInt(Settings.CAM_R_OFFSET, 0);
                 PulseRenderer.Metrics metrics = PulseRenderer.resolveMetrics(
                         host, canvas.getWidth(), canvas.getHeight(), camYOff, camROff);
-                if(!silent){FeatureMeter.hit(FeatureMeter.LIGHT);renderer.drawLight(canvas, metrics, lightStyle, colorMode, accent, iconPos, progress);}
+                if(!silent){
+                    FeatureMeter.hit(FeatureMeter.LIGHT);
+                    renderer.drawNotification(canvas,metrics,lightStyle,colorMode,accent,iconPos,
+                            progress,total/1000000L,Timing.value(prefs,"breath",40,10,80)*100L,
+                            prefs.getBoolean("ring_sync",true),prefs.getString("light_gain","bright"));
+                }
             }
             return true;
         });

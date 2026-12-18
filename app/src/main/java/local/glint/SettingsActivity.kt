@@ -142,6 +142,7 @@ class SettingsActivity : ComponentActivity() {
                     view.camROffset=values[Settings.CAM_R_OFFSET] as? Int ?: 0
                     view.previewAppIndex=source
                     view.previewCount=count
+                    view.breath=(values["breath"] as? Int ?: 40).coerceIn(10,80)
                     view.duration=values["period"] as? Int ?: 80
                     view.restart()
                 })
@@ -165,6 +166,9 @@ class SettingsActivity : ComponentActivity() {
             if(group==category) Select("光效样式",names,ids.indexOf(style)){save(Settings.LIGHT_STYLE,ids[it])}
             else Select("光效样式",listOf("请选择")+names,0){if(it>0) save(Settings.LIGHT_STYLE,ids[it-1])}
             Pick("光效配色",Settings.COLOR_MODE,Settings.COLOR_IDS,Settings.COLOR_NAMES,1)
+            if(style!=Settings.CAMERA_RING && style!=Settings.FP_RING)
+                Toggle("同步前摄圆环","ring_sync","播放光效时，前摄圆环同步呼吸并跟随光效配色，独立呼吸灯关闭时也生效。")
+            Pick("光效亮度","light_gain",arrayOf("normal","bright","high"),arrayOf("标准","较亮","高亮"),1)
             Toggle("动画提亮",Settings.AOD_BOOST,"仅播放时临时提高息屏亮度")
             SuperArrow("系统息屏通知",onClick={open(Intent("com.miui.aod.notification_animation").setPackage("com.miui.aod"))})
         }
@@ -190,15 +194,16 @@ class SettingsActivity : ComponentActivity() {
             Range("同应用额外等待","extra",0,60,4)
             SmallTitle("同应用间隔 $seconds 秒，其他应用在本轮结束后接力")
         }
-        Group("前摄呼吸灯 · 实验功能"){
-            Pick("灯光","ring",arrayOf("white","follow","off"),arrayOf("柔白","跟随应用","关闭"))
+        Group("呼吸灯"){
+            Pick("独立配色","ring",arrayOf("white","pastel","follow","off"),arrayOf("柔白","浅彩","跟随应用","关闭"))
             if(values["ring"]!="off"){
+                Pick("独立呼吸灯位置","ring_position",arrayOf("camera","fingerprint"),arrayOf("前置摄像头","屏下指纹"))
                 var ring by remember { mutableStateOf<RingSample?>(null) }
                 AndroidView(factory={RingSample(it).also { v -> ring=v }},
                     modifier=Modifier.fillMaxWidth().height(112.dp).clipToBounds().onGloballyPositioned {
                         if(!it.boundsInWindow().isEmpty) ring?.invalidate()
                     },update={
-                    it.configure(values["ring"]=="follow",source,values["breath"] as? Int ?: 40,values["gap"] as? Int ?: 0)
+                    it.configure(values["ring"] as? String ?: "white",values["ring_position"]=="fingerprint",source,values["breath"] as? Int ?: 40,values["gap"] as? Int ?: 0)
                 })
                 Range("呼吸时长","breath",10,80,40)
                 Range("呼吸间隔","gap",0,120,0)
@@ -238,9 +243,9 @@ private class RingSample(context:Context): android.view.View(context){
     val halo=Halo()
     var duration=4000L
     var gap=0L
-    fun configure(follow:Boolean,source:Int,length:Int,interval:Int){
+    fun configure(type:String,fp:Boolean,source:Int,length:Int,interval:Int){
         val colors=intArrayOf(0x07c160,0x3b82f6,0xf43f5e,0xf59e0b,0x8b5cf6,0x0ea5e9,0xec4899)
-        halo.configure(25*resources.displayMetrics.density,if(follow)colors[source] else 0xe4eeff)
+        halo.configure((if(fp) 34 else 25)*1.51f*resources.displayMetrics.density,Halo.standaloneColor(type,colors[source]),fp)
         duration=length.coerceIn(10,80)*100L
         gap=interval.coerceIn(0,120)*500L
         invalidate()

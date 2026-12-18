@@ -10,7 +10,22 @@ final class Halo extends Drawable implements Runnable {
     private View view;
     private long start,limit,breath,period;
     private float r;
-    private int color;
+    static int standaloneColor(String type,int accent){
+        if("pastel".equals(type))return PulseRenderer.lightColor(type,accent);
+        return "follow".equals(type)?accent:0xffe4eeff;
+    }
+    void place(PulseRenderer.Metrics m,String position,int rgb){
+        // Xiaomi 17 Pro vendor FOD rect (528,1889,163,163) at 1220 x 2656.
+        boolean fp="fingerprint".equals(position);
+        // SystemUI finger_circle_image_aod has 150 visible px at 440 dpi.
+        // Keep the outside edge fixed when changing stroke width.
+        float radius=fp?m.w/1220f*(150f*520/440)/2:m.camR*1.51f;
+        int x=Math.round(fp?m.w*609.5f/1220:m.camX);
+        int y=Math.round(fp?m.h*1970.5f/2656:m.camY);
+        int b=(int)Math.ceil(radius)+1;
+        setBounds(x-b,y-b,x+b,y+b);
+        configure(radius,rgb,fp);
+    }
     private SharedPreferences prefs;
     private PowerManager power;
     private String mode;
@@ -29,11 +44,10 @@ final class Halo extends Drawable implements Runnable {
         if("off".equals(type))return;
         prefs=p;power=v.getContext().getSystemService(PowerManager.class);
         var m=PulseRenderer.resolveMetrics(v,v.getWidth(),v.getHeight(),p.getInt(Settings.CAM_Y_OFFSET,0),p.getInt(Settings.CAM_R_OFFSET,0));
-        r=m.camR;color="follow".equals(type)?accent:0xffe4eeff;
-        int x=Math.round(m.camX),y=Math.round(m.camY),b=(int)Math.ceil(r*2.5);
-        setBounds(x-b,y-b,x+b,y+b);
-        configure(r,color);
-        start=SystemClock.elapsedRealtime();limit=p.getInt("limit",0)==0?Long.MAX_VALUE:Timing.value(p,"limit",60,5,1800)*1000L;
+        place(m,p.getString("ring_position","camera"),standaloneColor(type,accent));
+        int x=getBounds().centerX(),y=getBounds().centerY();
+        start=SystemClock.elapsedRealtime();
+        limit=p.getInt("limit",0)==0?Long.MAX_VALUE:Timing.value(p,"limit",60,5,1800)*1000L;
         breath=Timing.value(p,"breath",40,10,80)*100L;
         period=breath+Timing.value(p,"gap",0,0,120)*500L;
         // DRAW_WAKE_LOCK is the same level as the OEM createDrawInner(). Do not borrow the host lock.
@@ -88,14 +102,14 @@ final class Halo extends Drawable implements Runnable {
         if(alpha==0)return;
         FeatureMeter.hit(FeatureMeter.FRAME); if(view!=null&&(++frames==1||frames==20))android.util.Log.i(TAG,"draw frame="+frames+" alpha="+alpha+" clip="+c.getClipBounds());
         paint.setAlpha(alpha);
-        c.drawCircle(getBounds().centerX(),getBounds().centerY(),r*1.28f,paint);
+        c.drawCircle(getBounds().centerX(),getBounds().centerY(),r,paint);
     }
-    void configure(float radius,int rgb){
-        r=radius;
-        // Constant geometry: inner radius 1.05r, outer radius 1.51r.
+    void configure(float outerRadius,int rgb,boolean fingerprint){
+        float stroke=outerRadius*(fingerprint ? 10f/88.64f : .46f/1.51f);
+        r=outerRadius-stroke/2;
         paint.setColor(rgb);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(r*.46f);
+        paint.setStrokeWidth(stroke);
     }
     public void setAlpha(int a){if(alpha!=a){alpha=a;invalidateSelf();}}
     public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}

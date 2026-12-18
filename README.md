@@ -2,7 +2,7 @@
 
 微光是面向小米澎湃 OS 的 LSPosed 模块，提供 **31 款息屏通知光效**，并整合锁屏微调、调试常亮和开发调试快捷开关。
 
-[下载 Glint 1.9.0 APK](https://github.com/CatCarrot26/Glint/releases/download/v1.9.0/Glint-1.9.0.apk) · [更新记录](https://github.com/CatCarrot26/Glint/releases) · [息屏光效在线预览](https://catcarrot26.github.io/Glint/demo/) · [通知接力演示](https://catcarrot26.github.io/Glint/demo/relay.html)
+[下载 Glint 1.9.4 APK](https://github.com/CatCarrot26/Glint/releases/download/v1.9.4/Glint-1.9.4.apk) · [更新记录](https://github.com/CatCarrot26/Glint/releases) · [息屏光效在线预览](https://catcarrot26.github.io/Glint/demo/) · [通知接力演示](https://catcarrot26.github.io/Glint/demo/relay.html)
 
 ## 四个功能页面
 

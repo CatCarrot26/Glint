@@ -2,6 +2,18 @@ package local.glint;
 
 /** Sample the original cosine envelope. Times are relative to the current cycle. */
 final class RingTiming {
+    // Raise midtones without clipping peaks or lifting black.
+    static double brighten(double a,double gain){
+        return gain==1 ? a : a*gain/(1+a*(gain-1));
+    }
+
+    // Fit whole breaths so the standalone overlay starts at black.
+    static int syncedAlpha(double progress, long totalMs, long breathMs, boolean dim) {
+        long cycles = Math.max(1, Math.round((double) totalMs / breathMs));
+        double phase = progress * cycles;
+        return alpha(Math.round((phase - Math.floor(phase)) * breathMs), breathMs, dim);
+    }
+
     static int alpha(long t, long breath, boolean dim) {
         if (t >= breath) return 0;
         double p = (double)t / breath;
